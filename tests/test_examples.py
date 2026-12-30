@@ -9,7 +9,7 @@ from pathlib import Path
 
 def test_quick_start_from_outside_checkout(tmp_path: Path) -> None:
     """
-    Проверить автономный запуск примера вне репозитория.
+    Run the quick start outside the repository and check its response and SQL.
     """
 
     example = Path(__file__).resolve().parents[1] / "examples/quickstart.py"

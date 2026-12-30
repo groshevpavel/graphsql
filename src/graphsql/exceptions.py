@@ -7,7 +7,7 @@ from typing import Any
 
 class GraphSQLError(Exception):
     """
-    Базовое исключение с контекстом операции.
+    Base exception for GraphSQL errors with optional operation context.
     """
 
     def __init__(
@@ -16,7 +16,7 @@ class GraphSQLError(Exception):
         context: dict[str, Any] | None = None,
     ) -> None:
         """
-        Сохранить описание и контекст ошибки.
+        Store the error message and its context.
         """
 
         super().__init__(message)
@@ -25,7 +25,7 @@ class GraphSQLError(Exception):
 
     def __str__(self) -> str:
         """
-        Добавить контекст к сообщению при его наличии.
+        Append the operation context to the message when available.
         """
 
         if self.context:
@@ -36,7 +36,7 @@ class GraphSQLError(Exception):
 
 class GraphQLMappingError(GraphSQLError):
     """
-    Ошибка сопоставления поля схемы и модели.
+    A GraphQL field could not be mapped to its model.
     """
 
     def __init__(
@@ -47,7 +47,7 @@ class GraphQLMappingError(GraphSQLError):
         context: dict[str, Any] | None = None,
     ) -> None:
         """
-        Записать сведения о привязке поля.
+        Record the field and the details of the failed mapping.
         """
 
         super().__init__(message, context)
@@ -57,7 +57,7 @@ class GraphQLMappingError(GraphSQLError):
 
 class RecursionDepthError(GraphSQLError):
     """
-    Превышение допустимой глубины.
+    The selection exceeds the configured depth limit.
     """
 
     def __init__(
@@ -66,7 +66,7 @@ class RecursionDepthError(GraphSQLError):
         max_depth: int | None = None,
     ) -> None:
         """
-        Сохранить сведения о глубине запроса.
+        Record the selection depth and the allowed maximum.
         """
 
         super().__init__(message)
@@ -75,7 +75,7 @@ class RecursionDepthError(GraphSQLError):
 
 class QueryLimitError(GraphSQLError):
     """
-    Превышение лимита запроса.
+    The request exceeds a configured query limit.
     """
 
     def __init__(
@@ -87,7 +87,7 @@ class QueryLimitError(GraphSQLError):
         actual: int,
     ) -> None:
         """
-        Указать имя лимита и фактическую нагрузку.
+        Record the limit name, its maximum and the measured cost.
         """
 
         super().__init__(
@@ -105,7 +105,7 @@ class QueryLimitError(GraphSQLError):
 
 class ConfigurationError(GraphSQLError):
     """
-    Ошибка настройки привязок.
+    The model or field mapping is invalid.
     """
 
     pass
@@ -113,7 +113,7 @@ class ConfigurationError(GraphSQLError):
 
 class ValidationError(GraphSQLError):
     """
-    Ошибка проверки схемы.
+    The schema failed validation.
     """
 
     def __init__(
@@ -122,7 +122,7 @@ class ValidationError(GraphSQLError):
         errors: list[dict[str, Any]] | None = None,
     ) -> None:
         """
-        Сохранить результат проверки.
+        Store the validation details.
         """
 
         super().__init__(message)
@@ -131,7 +131,7 @@ class ValidationError(GraphSQLError):
 
 class ConversionError(GraphSQLError):
     """
-    Ошибка преобразования результата.
+    A query result could not be converted to the requested type.
     """
 
     def __init__(
@@ -141,7 +141,7 @@ class ConversionError(GraphSQLError):
         missing_fields: list[str] | None = None,
     ) -> None:
         """
-        Указать причину ошибки преобразования.
+        Record the cause of the conversion failure.
         """
 
         super().__init__(message)

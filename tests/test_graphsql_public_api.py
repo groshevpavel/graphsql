@@ -17,7 +17,7 @@ import graphsql.converters
 
 def test_public_api_contains_only_stable_and_advanced_contracts() -> None:
     """
-    Проверить точный состав публичного интерфейса.
+    Check the documented public exports.
     """
 
     assert set(graphsql.__all__) == {
@@ -51,7 +51,7 @@ def test_public_api_contains_only_stable_and_advanced_contracts() -> None:
 )
 def test_removed_modules_are_not_packaged(module_name: str) -> None:
     """
-    Проверить отсутствие посторонних модулей в пакете.
+    Keep removed modules out of the installed package.
     """
 
     assert importlib.util.find_spec(module_name) is None
@@ -74,7 +74,7 @@ def test_removed_modules_are_not_packaged(module_name: str) -> None:
 )
 def test_removed_names_are_not_top_level_exports(name: str) -> None:
     """
-    Проверить отсутствие лишних имён в экспорте.
+    Keep retired names out of the top-level namespace.
     """
 
     assert not hasattr(graphsql, name)
@@ -82,7 +82,7 @@ def test_removed_names_are_not_top_level_exports(name: str) -> None:
 
 def test_removed_flat_pipeline_is_absent_from_internal_modules() -> None:
     """
-    Проверить отсутствие устаревших преобразователей.
+    Check that internal modules no longer expose the old flat query pipeline.
     """
 
     assert not hasattr(graphsql.analyzers, "GraphQLAnalyzer")
@@ -94,7 +94,7 @@ def test_removed_flat_pipeline_is_absent_from_internal_modules() -> None:
 
 def test_graphsql_facade_is_immutable() -> None:
     """
-    Проверить неизменяемость объекта запроса.
+    Verify that the query object is immutable.
     """
 
     dataclass_params = vars(graphsql.GraphSQL)["__dataclass_params__"]
@@ -106,7 +106,7 @@ def test_graphsql_facade_is_immutable() -> None:
 
 def test_package_ships_typing_marker() -> None:
     """
-    Проверить наличие маркера типизации.
+    Include the py.typed marker in the installed distribution.
     """
 
     assert importlib.util.find_spec("graphsql") is not None
@@ -116,7 +116,7 @@ def test_package_ships_typing_marker() -> None:
 
 def test_runtime_version_matches_package_metadata() -> None:
     """
-    Проверить совпадение версии кода и дистрибутива.
+    Match the runtime version to the installed package metadata.
     """
 
     assert graphsql.__version__ == version("graphsql")

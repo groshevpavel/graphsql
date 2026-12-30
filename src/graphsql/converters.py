@@ -40,7 +40,7 @@ def _get_loaded_attributes(
     relationship_names: tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
     """
-    Прочитать только загруженные атрибуты без ленивых запросов.
+    Read loaded ORM attributes without triggering lazy database queries.
     """
 
     try:
@@ -88,7 +88,7 @@ def _get_loaded_attributes(
 
 def _get_dependency_mappings(strawberry_type: type[Any]) -> dict[str, str]:
     """
-    Получить соответствие зависимостей скрытым полям.
+    Map declared dependencies to their private backing fields.
     """
 
     for cls in strawberry_type.__mro__:
@@ -105,7 +105,7 @@ def _get_dependency_mappings(strawberry_type: type[Any]) -> dict[str, str]:
 )
 class _DirectDependency:
     """
-    Зависимость от столбца текущей модели.
+    A resolver dependency on a column of the current model.
     """
 
     private_name: str
@@ -118,7 +118,7 @@ class _DirectDependency:
 )
 class _RelatedDependency:
     """
-    Зависимость от поля связанного объекта.
+    A resolver dependency on a related object's attribute.
     """
 
     private_name: str
@@ -133,7 +133,7 @@ class _RelatedDependency:
 )
 class _ParentDependency:
     """
-    Зависимость от вышестоящего объекта.
+    A resolver dependency on an ancestor in the result tree.
     """
 
     private_name: str
@@ -147,7 +147,7 @@ class _ParentDependency:
 )
 class _CompiledFlatten:
     """
-    Скалярная проекция связанного столбца.
+    A scalar value projected from a related model.
     """
 
     field_name: str
@@ -161,7 +161,7 @@ class _CompiledFlatten:
 )
 class _CompiledChildMapper:
     """
-    Правила преобразования одной дочерней связи.
+    Mapping rules for one child relationship.
     """
 
     field_name: str
@@ -176,7 +176,7 @@ class _CompiledChildMapper:
 )
 class _CompiledNodeMapper:
     """
-    Правила преобразования узла плана.
+    Mapping rules for a single node of the selection plan.
     """
 
     node: SelectionNode
@@ -193,7 +193,7 @@ class _CompiledNodeMapper:
 
 class CompiledResultMapper:
     """
-    Преобразователь строк SQLAlchemy в объекты Strawberry.
+    Map SQLAlchemy results to the Strawberry types in a selection plan.
     """
 
     def __init__(
@@ -202,7 +202,7 @@ class CompiledResultMapper:
         registry: TypeRegistry,
     ) -> None:
         """
-        Скомпилировать правила для выбранных путей.
+        Compile the mapping rules for the selected paths.
         """
 
         self.plan = plan
@@ -215,7 +215,8 @@ class CompiledResultMapper:
         extra_projections: Sequence[ExtraProjectionSpec] = (),
     ) -> list[Any]:
         """
-        Выбрать способ чтения результата запроса.
+        Map a SQLAlchemy result using rows for projections and scalars
+        otherwise.
         """
 
         if self.root.flatten_fields or extra_projections:
@@ -232,7 +233,7 @@ class CompiledResultMapper:
         extra_projections: Sequence[ExtraProjectionSpec] = (),
     ) -> list[Any]:
         """
-        Преобразовать строки с дополнительными проекциями.
+        Map rows that include flattened values or extra SQL projections.
         """
 
         return [
@@ -251,7 +252,7 @@ class CompiledResultMapper:
         row_index: int | None = None,
     ) -> Any:
         """
-        Преобразовать один объект модели.
+        Convert one loaded ORM object to its Strawberry projection.
         """
 
         return self._convert_node(
@@ -269,7 +270,7 @@ class CompiledResultMapper:
         orm_objects: Iterable[Any],
     ) -> list[Any]:
         """
-        Преобразовать последовательность с сохранением порядка.
+        Convert ORM objects in input order.
         """
 
         return [
@@ -292,7 +293,7 @@ class CompiledResultMapper:
         row_index: int,
     ) -> Any:
         """
-        Прочитать объект и проекции одной строки.
+        Read the ORM object and projected values from a single row.
         """
 
         try:
@@ -325,7 +326,7 @@ class CompiledResultMapper:
         row_index: int | None,
     ) -> Any:
         """
-        Собрать объект ответа из загруженных значений.
+        Construct a response object from the loaded values at this path.
         """
 
         if orm_obj is None:
@@ -516,7 +517,7 @@ class CompiledResultMapper:
         ancestor_models: tuple[type[Any], ...] = (),
     ) -> _CompiledNodeMapper:
         """
-        Объединить правила преобразования для псевдонимов.
+        Combine mapping rules for aliases of the same relationship.
         """
 
         representative = nodes[0]
@@ -700,7 +701,7 @@ class CompiledResultMapper:
         selections: Iterable[FieldSelection],
     ) -> tuple[FieldSelection, ...]:
         """
-        Убрать повторяющиеся поля, сохранив порядок.
+        Remove duplicate field selections while preserving their order.
         """
 
         unique: dict[str, FieldSelection] = {}
@@ -715,7 +716,7 @@ class CompiledResultMapper:
         column_name: str,
     ) -> str:
         """
-        Определить атрибут модели по имени столбца.
+        Resolve a database column name to its mapped attribute key.
         """
 
         attribute = getattr(model, column_name, None)
@@ -744,7 +745,7 @@ class CompiledResultMapper:
         kwargs: dict[str, Any],
     ) -> None:
         """
-        Заполнить пропущенные аргументы конструктора.
+        Supply default values for missing constructor arguments.
         """
 
         for binding in compiled.all_fields:
@@ -772,7 +773,7 @@ class CompiledResultMapper:
         row_index: int | None,
     ) -> Any:
         """
-        Прочитать проекцию по метке SQL.
+        Read a projected value by its SQL label.
         """
 
         try:
@@ -789,7 +790,7 @@ class CompiledResultMapper:
     @staticmethod
     def _iterate(result: Any) -> Iterator[Any]:
         """
-        Получить итератор строк результата.
+        Return an iterator over the result rows.
         """
 
         try:

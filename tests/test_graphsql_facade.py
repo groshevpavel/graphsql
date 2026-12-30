@@ -25,7 +25,7 @@ from graphsql import (
 
 class Base(DeclarativeBase):
     """
-    Основа тестовых моделей SQLAlchemy.
+    Base class for the SQLAlchemy test models.
     """
 
     pass
@@ -33,7 +33,7 @@ class Base(DeclarativeBase):
 
 class FacadeModel(Base):
     """
-    Модель FacadeModel для проверки запроса.
+    A model for testing immutable query operations.
     """
 
     __tablename__ = "test_graphsql_facade"
@@ -52,7 +52,7 @@ facade_registry = TypeRegistry()
 @strawberry.type
 class FacadeType:
     """
-    Проекция FacadeType для проверки запроса.
+    A projection that includes a computed flag.
     """
 
     id: int
@@ -61,7 +61,7 @@ class FacadeType:
     @strawberry.field
     def projected_flag(self) -> bool | None:
         """
-        Прочитать дополнительную проекцию.
+        Read the flag supplied by an extra SQL projection.
         """
 
         return getattr(self, "_projected_flag", None)
@@ -70,7 +70,7 @@ class FacadeType:
 @dataclass
 class FieldNode:
     """
-    Поле тестового дерева выбора.
+    One field in a test selection tree.
     """
 
     name: str
@@ -83,7 +83,7 @@ def _info(
     offset: int | None = None,
 ) -> Info:
     """
-    Собрать контекст выбора полей.
+    Build a resolver context for the selected fields.
     """
 
     return cast(
@@ -105,7 +105,7 @@ def _info(
 
 def _facade(*fields: FieldNode) -> GraphSQL:
     """
-    Создать запрос с указанными полями.
+    Build a query for the requested fields.
     """
 
     return GraphSQL.from_info(
@@ -120,7 +120,7 @@ def _empty_order(
     _order: object,
 ) -> list[Any]:
     """
-    Пропустить сортировку.
+    Return no ordering expressions.
     """
 
     return []
@@ -131,7 +131,7 @@ def _filter_name(
     _filter: object,
 ) -> Any:
     """
-    Ограничить выборку по имени.
+    Restrict the query to rows with the expected name.
     """
 
     return model.name == "x"
@@ -142,7 +142,7 @@ def _by_name(
     _order: object,
 ) -> list[Any]:
     """
-    Отсортировать по имени.
+    Sort results by name.
     """
 
     return [model.name.asc()]
@@ -150,7 +150,7 @@ def _by_name(
 
 def test_facade_filter_order_and_pagination_helpers_are_immutable() -> None:
     """
-    Проверить неизменяемость фильтров и пагинации.
+    Check that filters, sorting and pagination leave the original query intact.
     """
 
     original = _facade(
@@ -216,7 +216,7 @@ def test_facade_filter_order_and_pagination_helpers_are_immutable() -> None:
 
 def test_facade_rejects_invalid_pagination_and_plan_root() -> None:
     """
-    Проверить отклонение неверной страницы и корня.
+    Reject invalid page parameters and mismatched plan roots.
     """
 
     facade = _facade(
@@ -240,7 +240,7 @@ def test_facade_projection_join_and_diagnostics_helpers(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """
-    Проверить проекции, соединения и вывод SQL.
+    Check extra projections, explicit joins and diagnostic SQL.
     """
 
     original = _facade(
@@ -288,7 +288,7 @@ def test_facade_validate_reports_missing_fields(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """
-    Проверить диагностику полей без привязки.
+    Report unmapped fields during query validation.
     """
 
     facade = _facade(
@@ -308,7 +308,7 @@ def test_facade_validate_reports_missing_fields(
 
 async def test_projected_stream_closes_synchronous_cursor() -> None:
     """
-    Проверить закрытие синхронного курсора с проекциями.
+    Close a synchronous cursor after streaming projected values.
     """
 
     facade = _facade(
@@ -332,12 +332,12 @@ async def test_projected_stream_closes_synchronous_cursor() -> None:
 
     class Row:
         """
-        Тестовый объект Row для проверки запроса.
+        A result row containing an object and its projected values.
         """
 
         def __init__(self) -> None:
             """
-            Подготовить состояние тестового объекта.
+            Initialize the test object's state.
             """
 
             self._mapping = {"__graphsql_extra__projected_flag": True}
@@ -347,7 +347,7 @@ async def test_projected_stream_closes_synchronous_cursor() -> None:
             index: int,
         ) -> FacadeModel:
             """
-            Вернуть значение по индексу.
+            Return the value at the requested index.
             """
 
             if index != 0:
@@ -356,7 +356,7 @@ async def test_projected_stream_closes_synchronous_cursor() -> None:
 
     class StreamResult:
         """
-        Тестовый объект StreamResult для проверки запроса.
+        A test result with a synchronous close method.
         """
 
         closed = False
@@ -366,7 +366,7 @@ async def test_projected_stream_closes_synchronous_cursor() -> None:
             size: int,
         ) -> AsyncIterator[list[Row]]:
             """
-            Разбить результат на порции.
+            Yield the result in batches of the requested size.
             """
 
             assert size == 2
@@ -374,7 +374,7 @@ async def test_projected_stream_closes_synchronous_cursor() -> None:
 
         def close(self) -> None:
             """
-            Отметить закрытие курсора.
+            Record that the cursor was closed.
             """
 
             self.closed = True
@@ -383,7 +383,7 @@ async def test_projected_stream_closes_synchronous_cursor() -> None:
 
     class Session:
         """
-        Тестовый объект Session для проверки запроса.
+        A session that returns a test cursor for streaming.
         """
 
         async def stream(
@@ -391,7 +391,7 @@ async def test_projected_stream_closes_synchronous_cursor() -> None:
             _statement: Any,
         ) -> StreamResult:
             """
-            Вернуть поток тестовых данных.
+            Return the test result stream.
             """
 
             return stream_result
@@ -407,7 +407,7 @@ async def test_projected_stream_closes_synchronous_cursor() -> None:
 
 async def test_stream_rejects_invalid_session_and_partition_size() -> None:
     """
-    Проверить проверку сессии и размера порции.
+    Reject sessions without streaming support and invalid partition sizes.
     """
 
     facade = _facade(
@@ -425,7 +425,7 @@ async def test_stream_rejects_invalid_session_and_partition_size() -> None:
 
 def test_facade_detects_missing_compiled_mapper_defensively() -> None:
     """
-    Проверить диагностику отсутствующего преобразователя.
+    Report a missing compiled mapper when accessing the query.
     """
 
     facade = _facade(

@@ -34,7 +34,7 @@ from graphsql.analyzers import analyze_query_plan
 
 class Base(DeclarativeBase):
     """
-    Основа тестовых моделей SQLAlchemy.
+    Base class for the SQLAlchemy test models.
     """
 
     pass
@@ -42,7 +42,7 @@ class Base(DeclarativeBase):
 
 class Author(Base):
     """
-    Модель Author для проверки схемы.
+    An author in the Strawberry integration fixture.
     """
 
     __tablename__ = "authors"
@@ -52,7 +52,7 @@ class Author(Base):
 
 class Book(Base):
     """
-    Модель Book для проверки схемы.
+    A book with a title, an ISBN and a related author.
     """
 
     __tablename__ = "books"
@@ -73,7 +73,7 @@ registry = TypeRegistry()
 @strawberry.type
 class Writer:
     """
-    Проекция Writer для проверки схемы.
+    The public projection of an author.
     """
 
     full_name: str
@@ -86,7 +86,7 @@ class Writer:
 @strawberry.type
 class Publication:
     """
-    Проекция Publication для проверки схемы.
+    The book projection for testing field names and resolver dependencies.
     """
 
     if TYPE_CHECKING:
@@ -100,7 +100,7 @@ class Publication:
     @depends_on("isbn")
     def code(self) -> str:
         """
-        Прочитать скрытый код книги.
+        Format the ISBN loaded for this resolver.
         """
 
         return f"ISBN {self._isbn}"
@@ -108,7 +108,7 @@ class Publication:
     @strawberry.field
     def constant(self) -> str:
         """
-        Вернуть постоянное значение без зависимостей.
+        Return a constant value without requesting a column.
         """
 
         return "Book"
@@ -117,7 +117,7 @@ class Publication:
 @strawberry.type
 class Query:
     """
-    Проекция Query для проверки схемы.
+    The root query of the integration test schema.
     """
 
     @strawberry.field
@@ -126,7 +126,7 @@ class Query:
         info: Info,
     ) -> list[Publication]:
         """
-        Выполнить запрос к каталогу и сохранить план.
+        Query the catalogue and retain the selection plan for the test.
         """
 
         graph = GraphSQL.from_info(
@@ -144,7 +144,7 @@ class Query:
 @pytest.fixture
 def database() -> Iterator[dict[str, Any]]:
     """
-    Создать каталог книг и записать выполняемые запросы.
+    Create the sample catalogue and record the statements sent to SQLite.
     """
 
     engine = create_engine(url="sqlite://")
@@ -171,7 +171,7 @@ def database() -> Iterator[dict[str, Any]]:
 
 def test_alias_fragment_and_nested_camel_case(database: dict[str, Any]) -> None:
     """
-    Проверить вложенное имя, псевдоним и фрагмент.
+    Resolve an alias and a nested camel-case field inside a fragment.
     """
 
     validate_schema(type_registry=registry)
@@ -195,7 +195,7 @@ def test_method_dependencies_and_explicit_graphql_name(
     database: dict[str, Any],
 ) -> None:
     """
-    Проверить зависимости метода с явным именем поля.
+    Load method dependencies for a resolver with an explicit GraphQL name.
     """
 
     schema = strawberry.Schema(query=Query)
@@ -214,7 +214,7 @@ def test_directives_change_the_sql_and_the_cache_key(
     database: dict[str, Any],
 ) -> None:
     """
-    Проверить изменение SQL и ключа кеша по директиве.
+    Check that changing directive values affects both SQL and plan reuse.
     """
 
     schema = strawberry.Schema(query=Query)
@@ -243,7 +243,7 @@ def test_directives_change_the_sql_and_the_cache_key(
 
 def test_snake_case_schema(database: dict[str, Any]) -> None:
     """
-    Проверить схему с отключённым преобразованием имён.
+    Run the query with automatic camel casing disabled.
     """
 
     schema = strawberry.Schema(
@@ -261,7 +261,7 @@ def test_snake_case_schema(database: dict[str, Any]) -> None:
 
 def test_default_planner_releases_temporary_registries() -> None:
     """
-    Проверить освобождение временного реестра после запроса.
+    Release a temporary registry after the planner finishes using it.
     """
 
     temporary = TypeRegistry()

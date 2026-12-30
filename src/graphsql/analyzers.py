@@ -51,7 +51,7 @@ MAX_CACHE_SIZE = 1000
 )
 class _MergedField:
     """
-    Объединённые поля одного имени ответа.
+    Selections that share a GraphQL response name.
     """
 
     name: str
@@ -66,7 +66,7 @@ class _MergedField:
 )
 class _RawCost:
     """
-    Затраты до построения плана.
+    Selection size and depth measured before planning.
     """
 
     max_depth: int
@@ -76,7 +76,7 @@ class _RawCost:
 
 class SelectionPlanner:
     """
-    Планировщик полей и путей загрузки данных.
+    Compile Strawberry selections into immutable plans for loading ORM data.
     """
 
     def __init__(
@@ -88,7 +88,7 @@ class SelectionPlanner:
         cache: PlanCache | None = None,
     ) -> None:
         """
-        Связать реестр с лимитами и кешем.
+        Configure the type registry, selection limits and plan cache.
         """
 
         self.registry = type_registry
@@ -107,7 +107,10 @@ class SelectionPlanner:
         use_cache: bool = True,
     ) -> QueryPlan:
         """
-        Проверить сложность и собрать план выборки.
+        Validate the selection and return a plan for the requested fields.
+
+        Depth and node limits apply before cache lookup. Set use_cache=False to
+        build a fresh plan without reading or updating the cache.
         """
 
         active_limits = limits or self.limits
@@ -211,7 +214,7 @@ class SelectionPlanner:
     @staticmethod
     def _root_selections(info: Info[Any, Any] | Any) -> tuple[Any, ...]:
         """
-        Объединить выборки корневых полей.
+        Combine the selections of all root fields in the resolver context.
         """
 
         selected_fields = getattr(info, "selected_fields", ())
@@ -230,7 +233,8 @@ class SelectionPlanner:
         fields: Sequence[Any],
     ) -> type[Any]:
         """
-        Определить конкретную проекцию для корня.
+        Resolve a concrete root projection from the type and fragment
+        conditions.
         """
 
         if (
@@ -273,7 +277,7 @@ class SelectionPlanner:
     @staticmethod
     def _union_types(root_type: type[Any]) -> tuple[type[Any], ...]:
         """
-        Перечислить варианты объединения типов.
+        Return the possible members of a union type.
         """
 
         union_types = getattr(root_type, "__union_types__", None)
@@ -300,7 +304,7 @@ class SelectionPlanner:
         root_field_names: frozenset[str],
     ) -> _RawCost:
         """
-        Проверить глубину и число узлов до обращения к кешу.
+        Check depth and node limits before consulting the plan cache.
         """
 
         max_depth = 0
@@ -373,7 +377,7 @@ class SelectionPlanner:
         is_root: bool,
     ) -> SelectionNode:
         """
-        Построить план для текущего пути и его дочерних ветвей.
+        Build a plan node for one path and its descendants.
         """
 
         scalar_fields: list[FieldSelection] = []
@@ -467,7 +471,7 @@ class SelectionPlanner:
         is_root: bool,
     ) -> tuple[_MergedField, ...]:
         """
-        Объединить выборки с одинаковым именем ответа.
+        Merge compatible selections that share a response name.
         """
 
         effective = self._effective_fields(
@@ -511,7 +515,7 @@ class SelectionPlanner:
         is_root: bool,
     ) -> tuple[Any, ...]:
         """
-        Раскрыть фрагменты с учётом директив и типа.
+        Expand fragments that match the type and pass the directive checks.
         """
 
         result: list[Any] = []
@@ -548,7 +552,7 @@ class SelectionPlanner:
         recursive: bool,
     ) -> str:
         """
-        Вычислить устойчивый отпечаток дерева полей.
+        Compute a stable fingerprint for the selection tree.
         """
 
         serializer = (
@@ -566,7 +570,7 @@ class SelectionPlanner:
         root: SelectionNode,
     ) -> tuple[RelationshipCount, ProjectionCount]:
         """
-        Подсчитать пути связей и проекции столбцов.
+        Count distinct relationship paths and projected values.
         """
 
         relationship_paths: set[FieldPath] = set()
@@ -606,7 +610,7 @@ class SelectionPlanner:
     @staticmethod
     def _collect_diagnostics(root: SelectionNode) -> tuple[str, ...]:
         """
-        Собрать предупреждения о полях без привязки.
+        Collect diagnostics for selected fields without a mapping.
         """
 
         diagnostics: list[str] = []
@@ -628,7 +632,7 @@ class SelectionPlanner:
         limit: int,
     ) -> None:
         """
-        Проверить заданное ограничение сложности.
+        Raise a query limit error when the measured cost exceeds the budget.
         """
 
         if actual > limit:
@@ -644,7 +648,7 @@ class SelectionPlanner:
         expected: int,
     ) -> None:
         """
-        Проверить неизменность реестра в ходе планирования.
+        Detect registry changes made while the plan was being built.
         """
 
         actual = self.registry.revision
@@ -659,7 +663,7 @@ def _field_map(
     converter: Any,
 ) -> dict[str, FieldBinding]:
     """
-    Сопоставить имена активной схемы с полями модели.
+    Map field names from the active GraphQL schema to their bindings.
     """
 
     by_name = {
@@ -689,7 +693,7 @@ _default_planners_lock = RLock()
 
 def _default_planner(type_registry: TypeRegistry) -> SelectionPlanner:
     """
-    Получить планировщик с общим кешем реестра.
+    Return a planner that shares the registry's default plan cache.
     """
 
     with _default_planners_lock:
@@ -713,7 +717,7 @@ def analyze_query_plan[T](
     type_registry: TypeRegistry = registry,
 ) -> QueryPlan:
     """
-    Подготовить план для выбранных клиентом полей.
+    Build a query plan for the fields selected by the client.
     """
 
     return _default_planner(type_registry=type_registry).plan(
@@ -727,7 +731,7 @@ def analyze_query_plan[T](
 
 def clear_analysis_cache(type_registry: TypeRegistry | None = None) -> None:
     """
-    Сбросить кеш одного или всех реестров.
+    Clear the default plan cache for one registry or for all registries.
     """
 
     with _default_planners_lock:
@@ -746,7 +750,7 @@ def get_analysis_cache_stats(
     type_registry: TypeRegistry = registry,
 ) -> CacheStats:
     """
-    Прочитать счётчики обращений к кешу.
+    Return a snapshot of the plan cache counters.
     """
 
     return _default_planner(type_registry=type_registry).cache.stats()
@@ -754,7 +758,7 @@ def get_analysis_cache_stats(
 
 def serialize_field_for_hash(field: Any) -> str:
     """
-    Вернуть отпечаток поля для сравнения планов.
+    Serialize a field and its descendants for plan comparison.
     """
 
     return _serialize_field(field=field)
@@ -762,7 +766,7 @@ def serialize_field_for_hash(field: Any) -> str:
 
 def _serialize_field(field: Any) -> str:
     """
-    Обойти глубокое дерево без рекурсии.
+    Serialize a deep selection tree using an explicit stack.
     """
 
     serialized: dict[int, str] = {}
@@ -798,7 +802,7 @@ def _serialize_field(field: Any) -> str:
 
 def _serialize_field_recursive(field: Any) -> str:
     """
-    Вычислить отпечаток неглубокого дерева.
+    Recursively serialize a shallow selection tree.
     """
 
     children = tuple(getattr(field, "selections", ()) or ())
@@ -824,7 +828,7 @@ def _serialize_field_recursive(field: Any) -> str:
 
 def _field_name(field: Any) -> str | None:
     """
-    Прочитать имя поля схемы.
+    Read the schema name of a selected field.
     """
 
     return _text_value(value=getattr(field, "name", None))
@@ -832,7 +836,7 @@ def _field_name(field: Any) -> str | None:
 
 def _field_alias(field: Any) -> str | None:
     """
-    Прочитать псевдоним в ответе.
+    Read the alias used in the response, if present.
     """
 
     return _text_value(value=getattr(field, "alias", None))
@@ -840,7 +844,7 @@ def _field_alias(field: Any) -> str | None:
 
 def _type_condition_name(field: Any) -> str | None:
     """
-    Определить ограничение фрагмента по типу.
+    Return the type condition of a fragment, if present.
     """
 
     condition = getattr(field, "type_condition", None)
@@ -852,7 +856,7 @@ def _type_condition_name(field: Any) -> str | None:
 
 def _field_arguments(field: Any) -> NormalizedArguments:
     """
-    Нормализовать аргументы выбора.
+    Normalize the arguments of a selected field.
     """
 
     return _normalized_arguments(arguments=getattr(field, "arguments", None))
@@ -862,7 +866,7 @@ def _field_directives(
     field: Any,
 ) -> tuple[tuple[DirectiveName, NormalizedArguments], ...]:
     """
-    Упорядочить директивы вместе со значениями аргументов.
+    Sort directives and normalize their argument values.
     """
 
     directives = getattr(field, "directives", ()) or ()
@@ -890,7 +894,7 @@ def _field_directives(
 
 def _field_is_included(field: Any) -> bool:
     """
-    Проверить условия включения поля.
+    Evaluate the skip and include directives for this selection.
     """
 
     directives = getattr(field, "directives", ()) or ()
@@ -925,7 +929,7 @@ def _field_is_included(field: Any) -> bool:
 
 def _normalized_arguments(arguments: Any) -> NormalizedArguments:
     """
-    Представить аргументы в стабильном порядке.
+    Represent arguments in a stable order for comparison.
     """
 
     if not isinstance(arguments, Mapping):
@@ -941,7 +945,7 @@ def _normalized_arguments(arguments: Any) -> NormalizedArguments:
 
 def _text_value(value: Any) -> str | None:
     """
-    Получить текст из узла или функции.
+    Extract text from a value, a node or a callable.
     """
 
     if callable(value):
@@ -956,7 +960,7 @@ def _text_value(value: Any) -> str | None:
 
 def _strawberry_type_name(strawberry_type: Any) -> str:
     """
-    Найти имя типа в описании Strawberry.
+    Return the type name from its Strawberry definition.
     """
 
     definition = getattr(strawberry_type, "__strawberry_definition__", None)
@@ -975,7 +979,7 @@ def _strawberry_type_name(strawberry_type: Any) -> str:
 
 def _strawberry_type_names(strawberry_type: type[Any]) -> frozenset[str]:
     """
-    Собрать имена типа и реализованных интерфейсов.
+    Collect the names of the type and its implemented interfaces.
     """
 
     names = {

@@ -32,7 +32,7 @@ from graphsql.exceptions import RecursionDepthError
 
 class Base(DeclarativeBase):
     """
-    Основа тестовых моделей SQLAlchemy.
+    Base class for the SQLAlchemy test models.
     """
 
     pass
@@ -40,7 +40,7 @@ class Base(DeclarativeBase):
 
 class PlannerParent(Base):
     """
-    Модель PlannerParent для проверки плана.
+    A root model for testing selection plans.
     """
 
     __tablename__ = "test_graphsql_planner_parent"
@@ -52,7 +52,7 @@ class PlannerParent(Base):
 
 class PlannerChild(Base):
     """
-    Модель PlannerChild для проверки плана.
+    A related model for testing nested selections.
     """
 
     __tablename__ = "test_graphsql_planner_child"
@@ -75,7 +75,7 @@ planner_registry = TypeRegistry()
 @strawberry.type
 class PlannerChildType:
     """
-    Проекция PlannerChildType для проверки плана.
+    The child projection used in nested selections.
     """
 
     id: int
@@ -89,7 +89,7 @@ class PlannerChildType:
 @strawberry.type
 class PlannerParentType:
     """
-    Проекция PlannerParentType для проверки плана.
+    A parent projection with a selectable relationship.
     """
 
     id: int
@@ -106,7 +106,7 @@ class PlannerParentType:
 @strawberry.type
 class AdditionalProjection:
     """
-    Проекция AdditionalProjection для проверки плана.
+    An additional type for testing registry revisions.
     """
 
     id: int
@@ -119,7 +119,7 @@ class AdditionalProjection:
 @strawberry.type
 class PlannerDependencyType:
     """
-    Проекция PlannerDependencyType для проверки плана.
+    A projection with a dependency on a related column.
     """
 
     id: int
@@ -128,7 +128,7 @@ class PlannerDependencyType:
     @depends_on("children.value")
     def child_values(self) -> str:
         """
-        Собрать значения дочерних записей.
+        Join the values loaded for all children.
         """
 
         return ""
@@ -137,7 +137,7 @@ class PlannerDependencyType:
 @dataclass
 class FieldNode:
     """
-    Поле тестового дерева выбора.
+    One field in a test selection tree.
     """
 
     name: str | None
@@ -150,7 +150,7 @@ class FieldNode:
 
 def _info(*fields: FieldNode) -> SimpleNamespace:
     """
-    Собрать контекст выбора полей.
+    Build a resolver context for the selected fields.
     """
 
     return SimpleNamespace(
@@ -165,7 +165,7 @@ def _info(*fields: FieldNode) -> SimpleNamespace:
 
 def _limits(**overrides: int) -> QueryLimits:
     """
-    Подготовить ограничения тестового запроса.
+    Build the query limits for a planner test.
     """
 
     values = {
@@ -181,7 +181,7 @@ def _limits(**overrides: int) -> QueryLimits:
 
 def test_plan_preserves_alias_and_relationship_paths() -> None:
     """
-    Проверить разделение путей схемы, ответа и модели.
+    Preserve both the response alias and the ORM relationship path.
     """
 
     fragment = FieldNode(
@@ -244,7 +244,7 @@ def test_plan_preserves_alias_and_relationship_paths() -> None:
 
 def test_selection_planner_merges_all_root_selected_fields() -> None:
     """
-    Проверить слияние нескольких корневых выборок.
+    Combine selections from every occurrence of the root field.
     """
 
     info = SimpleNamespace(
@@ -283,7 +283,7 @@ def test_selection_planner_merges_all_root_selected_fields() -> None:
 
 def test_selection_planner_applies_skip_include_and_keys_directives() -> None:
     """
-    Проверить условное включение полей и ключ кеша.
+    Evaluate conditional directives and include their values in the cache key.
     """
 
     skipped = _info(
@@ -345,7 +345,7 @@ def test_selection_planner_applies_skip_include_and_keys_directives() -> None:
 
 def test_dotted_dependency_consumes_relationship_budget() -> None:
     """
-    Проверить учёт зависимостей в лимите связей.
+    Count related column dependencies against the relationship budget.
     """
 
     info = _info(
@@ -434,7 +434,7 @@ def test_selection_planner_enforces_all_resource_budgets(
     error: type[Exception],
 ) -> None:
     """
-    Проверить контроль всех лимитов планирования.
+    Enforce each selection budget independently.
     """
 
     with pytest.raises(error):
@@ -451,7 +451,7 @@ def test_selection_plan_cache_key_includes_limits_and_registry_revision() -> (
     None
 ):
     """
-    Проверить учёт лимитов и редакции в ключе кеша.
+    Separate cached plans by query limits and registry revision.
     """
 
     local_registry = TypeRegistry()
@@ -515,7 +515,7 @@ def test_selection_plan_cache_key_includes_limits_and_registry_revision() -> (
 
 def test_shared_plan_cache_isolates_registry_identity() -> None:
     """
-    Проверить разделение планов разных реестров.
+    Keep plans from different registries distinct in a shared cache.
     """
 
     first_registry = TypeRegistry()
@@ -560,7 +560,7 @@ def test_selection_planner_rejects_registry_change_during_compilation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Проверить обнаружение изменений реестра при компиляции.
+    Reject plans built while their registry changes.
     """
 
     local_registry = TypeRegistry()
@@ -577,7 +577,7 @@ def test_selection_planner_rejects_registry_change_during_compilation(
 
     def build_and_mutate(**kwargs: Any) -> Any:
         """
-        Изменить реестр во время построения узла.
+        Change the registry during selection node construction.
         """
 
         node = original_build_node(**kwargs)
@@ -611,7 +611,7 @@ def test_selection_planner_rejects_registry_change_during_compilation(
 
 def test_bounded_lru_evicts_only_the_least_recently_used_entry() -> None:
     """
-    Проверить вытеснение одной самой давней записи.
+    Evict only the least recently used entry when the cache fills.
     """
 
     cache: BoundedLRU[str, object] = BoundedLRU(max_size=2)
@@ -632,7 +632,7 @@ def test_bounded_lru_evicts_only_the_least_recently_used_entry() -> None:
 
 def test_query_limits_reject_unsafe_recursion_configuration() -> None:
     """
-    Проверить ограничение глубины рекурсии.
+    Reject depth limits that exceed the supported recursion bounds.
     """
 
     with pytest.raises(ValueError, match="safety ceiling"):
@@ -641,7 +641,7 @@ def test_query_limits_reject_unsafe_recursion_configuration() -> None:
 
 def test_planner_handles_empty_wrapped_and_introspection_selections() -> None:
     """
-    Проверить пустую выборку, обёртку и интроспекцию.
+    Handle empty selections, pagination wrappers and introspection fields.
     """
 
     planner = SelectionPlanner(type_registry=planner_registry)
@@ -691,7 +691,7 @@ def test_planner_handles_empty_wrapped_and_introspection_selections() -> None:
 
 def test_planner_resolves_union_variants_and_rejects_ambiguous_union() -> None:
     """
-    Проверить разрешение вариантов объединения.
+    Choose a concrete union member and reject ambiguous selections.
     """
 
     union_type = PlannerParentType | PlannerDependencyType
@@ -727,7 +727,7 @@ def test_planner_resolves_union_variants_and_rejects_ambiguous_union() -> None:
 
     class Unknown:
         """
-        Тестовый объект Unknown для проверки плана.
+        A type that has no registered projection.
         """
 
         pass
@@ -746,7 +746,7 @@ def test_planner_resolves_union_variants_and_rejects_ambiguous_union() -> None:
 
 def test_planner_rejects_conflicting_response_aliases() -> None:
     """
-    Проверить отказ при конфликте псевдонимов.
+    Reject conflicting fields that use the same response alias.
     """
 
     with pytest.raises(Exception, match="Conflicting GraphQL selections"):
@@ -769,7 +769,7 @@ def test_planner_rejects_conflicting_response_aliases() -> None:
 
 def test_iterative_fingerprint_handles_deep_fragment_syntax() -> None:
     """
-    Проверить обход глубоких фрагментов без рекурсии.
+    Fingerprint deeply nested fragments without exhausting the call stack.
     """
 
     field = FieldNode(
@@ -798,7 +798,7 @@ def test_iterative_fingerprint_handles_deep_fragment_syntax() -> None:
 
 def test_directive_wrappers_and_callable_names_are_normalized() -> None:
     """
-    Проверить нормализацию директив и вычисляемых имён.
+    Normalize wrapped directive values and callable field names.
     """
 
     included = FieldNode(
@@ -831,7 +831,7 @@ def test_directive_wrappers_and_callable_names_are_normalized() -> None:
 
 def test_convenience_plan_cache_can_be_observed_and_cleared() -> None:
     """
-    Проверить статистику и очистку кеша.
+    Inspect and clear the default plan cache.
     """
 
     local_registry = TypeRegistry()

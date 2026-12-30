@@ -28,7 +28,7 @@ from graphsql.graphsql import _render_sql
 
 class Base(DeclarativeBase):
     """
-    Основа тестовых моделей SQLAlchemy.
+    Base class for the SQLAlchemy test models.
     """
 
     pass
@@ -36,7 +36,7 @@ class Base(DeclarativeBase):
 
 class NFRecord(Base):
     """
-    Модель NFRecord для проверки выборки.
+    A model for testing planner and mapper performance.
     """
 
     __tablename__ = "test_nf_record"
@@ -57,7 +57,7 @@ nf_registry = TypeRegistry()
 @strawberry.type
 class NFRecordType:
     """
-    Проекция NFRecordType для проверки выборки.
+    The projection used in performance tests.
     """
 
     id: int
@@ -69,7 +69,7 @@ class NFRecordType:
 @dataclass
 class FieldNode:
     """
-    Поле тестового дерева выбора.
+    One field in a test selection tree.
     """
 
     name: str
@@ -78,7 +78,7 @@ class FieldNode:
 
 def _info(*fields: FieldNode) -> SimpleNamespace:
     """
-    Собрать контекст выбора полей.
+    Build a resolver context for the selected fields.
     """
 
     return SimpleNamespace(
@@ -93,7 +93,7 @@ def _info(*fields: FieldNode) -> SimpleNamespace:
 
 def _plan() -> QueryPlan:
     """
-    Построить план для контрольной выборки.
+    Build a selection plan for the benchmark fixture.
     """
 
     return SelectionPlanner(type_registry=nf_registry).plan(
@@ -117,7 +117,7 @@ def _plan() -> QueryPlan:
 
 def test_plan_cache_hit_is_faster_than_cold_path() -> None:
     """
-    Проверить выигрыш при повторном обращении к кешу.
+    Compare the cost of a cache hit with the cost of building a fresh plan.
     """
 
     info = _info(
@@ -166,7 +166,7 @@ def test_plan_cache_hit_is_faster_than_cold_path() -> None:
 
 def test_cache_eviction_keeps_bounded_size_under_load() -> None:
     """
-    Проверить ограничение размера кеша под нагрузкой.
+    Keep the plan cache within its capacity under load.
     """
 
     planner = SelectionPlanner(
@@ -191,7 +191,7 @@ def test_cache_eviction_keeps_bounded_size_under_load() -> None:
 
 def test_concurrent_plan_cache_access_is_stable() -> None:
     """
-    Проверить параллельное чтение кеша планов.
+    Check that concurrent lookups return consistent plans.
     """
 
     info = _info(
@@ -208,7 +208,7 @@ def test_concurrent_plan_cache_access_is_stable() -> None:
 
     def worker(_index: int) -> QueryPlan:
         """
-        Запросить план в рабочем потоке.
+        Request a plan from a worker thread.
         """
 
         return planner.plan(
@@ -228,7 +228,7 @@ def test_concurrent_plan_cache_access_is_stable() -> None:
 
 def test_compiled_mapper_handles_large_batch_without_degradation() -> None:
     """
-    Проверить преобразование большого пакета записей.
+    Check conversion costs for a large batch of ORM objects.
     """
 
     items = [
@@ -254,7 +254,7 @@ def test_compiled_mapper_handles_large_batch_without_degradation() -> None:
 
 def test_diagnostic_sql_uses_placeholders_by_default() -> None:
     """
-    Проверить сохранение параметров в диагностическом SQL.
+    Preserve parameter placeholders in diagnostic SQL by default.
     """
 
     statement = select(NFRecord).where(NFRecord.id == 7)
@@ -271,12 +271,12 @@ def test_diagnostic_sql_uses_placeholders_by_default() -> None:
 
 def test_diagnostic_sql_reports_compile_failure() -> None:
     """
-    Проверить обработку ошибки компиляции SQL.
+    Report a compilation failure when rendering diagnostic SQL.
     """
 
     class BrokenStatement:
         """
-        Тестовый объект BrokenStatement для проверки выборки.
+        A statement that always fails to compile.
         """
 
         def compile(
@@ -285,7 +285,7 @@ def test_diagnostic_sql_reports_compile_failure() -> None:
             **_kwargs: Any,
         ) -> Any:
             """
-            Воспроизвести ошибку компиляции SQL.
+            Simulate an SQL compilation failure.
             """
 
             raise RuntimeError("always broken")
@@ -300,7 +300,7 @@ def test_loaded_attrs_returns_empty_on_inspection_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Проверить резервное поведение при ошибке инспекции.
+    Return an empty attribute mapping if ORM inspection fails.
     """
 
     monkeypatch.setattr(
@@ -328,7 +328,7 @@ def test_nullable_business_field_with_error_like_name_is_planned(
     field_name: str,
 ) -> None:
     """
-    Проверить выбор полей с именами, похожими на поля ошибок.
+    Plan nullable fields even when their names resemble error metadata.
     """
 
     plan = SelectionPlanner(type_registry=nf_registry).plan(

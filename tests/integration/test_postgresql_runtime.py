@@ -33,7 +33,7 @@ pytestmark = pytest.mark.integration
 
 class Base(DeclarativeBase):
     """
-    Основа тестовых моделей SQLAlchemy.
+    Base class for the SQLAlchemy test models.
     """
 
     pass
@@ -41,7 +41,7 @@ class Base(DeclarativeBase):
 
 class PgAccount(Base):
     """
-    Модель PgAccount для проверки SQL.
+    An account with related entries and account details.
     """
 
     __tablename__ = "library_account"
@@ -58,7 +58,7 @@ class PgAccount(Base):
 
 class PgDetail(Base):
     """
-    Модель PgDetail для проверки SQL.
+    Details associated with a PostgreSQL test account.
     """
 
     __tablename__ = "library_detail"
@@ -75,7 +75,7 @@ class PgDetail(Base):
 
 class PgEntry(Base):
     """
-    Модель PgEntry для проверки SQL.
+    An entry belonging to a test account.
     """
 
     __tablename__ = "library_entry"
@@ -106,7 +106,7 @@ postgres_registry = TypeRegistry()
 @strawberry.type
 class PgEntryType:
     """
-    Проекция PgEntryType для проверки SQL.
+    An entry projection with a computed payload field.
     """
 
     if TYPE_CHECKING:
@@ -118,7 +118,7 @@ class PgEntryType:
     @depends_on("payload")
     def display_payload(self) -> str:
         """
-        Вернуть содержимое из скрытой зависимости.
+        Read the payload loaded for this resolver.
         """
 
         return self._payload
@@ -131,7 +131,7 @@ class PgEntryType:
 @strawberry.type
 class PgAccountType:
     """
-    Проекция PgAccountType для проверки SQL.
+    An account projection for testing SQL execution on PostgreSQL.
     """
 
     if TYPE_CHECKING:
@@ -158,7 +158,7 @@ class PgAccountType:
     @depends_on("name")
     def display_name(self) -> str:
         """
-        Вернуть имя из скрытой зависимости.
+        Read the name loaded for this resolver.
         """
 
         return self._name
@@ -167,7 +167,7 @@ class PgAccountType:
 @dataclass
 class FieldNode:
     """
-    Поле тестового дерева выбора.
+    One field in a test selection tree.
     """
 
     name: str
@@ -176,7 +176,7 @@ class FieldNode:
 
 def _info(*fields: FieldNode) -> Info:
     """
-    Собрать контекст выбора полей.
+    Build a resolver context for the selected fields.
     """
 
     return cast(
@@ -199,7 +199,7 @@ def _info(*fields: FieldNode) -> Info:
 @contextmanager
 def _postgres_url() -> Iterator[str]:
     """
-    Выбрать адрес временной базы PostgreSQL.
+    Read the connection URL for the disposable PostgreSQL database.
     """
 
     configured_url = os.environ.get("GRAPHSQL_TEST_POSTGRES_URL")
@@ -215,7 +215,7 @@ def _postgres_url() -> Iterator[str]:
 @pytest.fixture(scope="session")
 def postgres_engine() -> Iterator[Engine]:
     """
-    Создать и очистить изолированную схему PostgreSQL.
+    Create an isolated PostgreSQL schema and drop it after the tests.
     """
 
     schema_name = f"library_{uuid4().hex}"
@@ -325,7 +325,7 @@ def _explain_plan(
     statement: Any,
 ) -> dict[str, Any]:
     """
-    Получить план выполнения запроса.
+    Run EXPLAIN ANALYZE and return the PostgreSQL execution plan.
     """
 
     compiled = statement.compile(engine, compile_kwargs={"literal_binds": True})
@@ -340,7 +340,7 @@ def _plan_values(
     key: str,
 ) -> list[Any]:
     """
-    Перебрать значения узлов плана выполнения.
+    Iterate over matching values in the execution plan tree.
     """
 
     values: list[Any] = []
@@ -361,7 +361,7 @@ def _by_id(
     _value: object,
 ) -> list[Any]:
     """
-    Отсортировать по идентификатору.
+    Order the results by primary key.
     """
 
     return [model.id.asc()]
@@ -371,7 +371,7 @@ def test_count_excludes_selection_only_relationships_on_postgresql(
     postgres_engine: Engine,
 ) -> None:
     """
-    Проверить исключение лишних связей при подсчёте.
+    Verify that count queries omit relationships used only for display.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -410,7 +410,7 @@ async def test_flatten_runtime_and_explain_use_expected_join(
     postgres_engine: Engine,
 ) -> None:
     """
-    Проверить план соединения при скалярной проекции.
+    Check the join used to project a scalar from a related model.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -432,7 +432,7 @@ async def test_flatten_runtime_and_explain_use_expected_join(
 
         class SessionAdapter:
             """
-            Тестовый объект SessionAdapter для проверки SQL.
+            Expose an asynchronous interface to the PostgreSQL test session.
             """
 
             async def execute(
@@ -440,7 +440,7 @@ async def test_flatten_runtime_and_explain_use_expected_join(
                 statement: Any,
             ) -> Any:
                 """
-                Выполнить запрос через тестовую сессию.
+                Execute the statement through the test session.
                 """
 
                 return session.execute(statement)
@@ -463,7 +463,7 @@ def test_selected_and_dependency_columns_are_loaded_without_secrets(
     postgres_engine: Engine,
 ) -> None:
     """
-    Проверить загрузку зависимостей без секретных столбцов.
+    Load selected fields and dependencies while keeping secret columns unloaded.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -514,7 +514,7 @@ def test_exists_to_many_filter_preserves_root_pagination_and_count(
     postgres_engine: Engine,
 ) -> None:
     """
-    Проверить пагинацию без дублей при фильтре EXISTS.
+    Check that an EXISTS filter preserves root counts and page boundaries.
     """
 
     graph_sql = GraphSQL.from_info(

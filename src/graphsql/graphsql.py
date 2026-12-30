@@ -40,7 +40,7 @@ def _render_sql(
     literal_binds: bool = False,
 ) -> str:
     """
-    Сформировать диагностический SQL с параметрами по умолчанию.
+    Render SQL for diagnostics with parameter placeholders by default.
     """
 
     compile_kwargs = {"literal_binds": True} if literal_binds else {}
@@ -63,7 +63,11 @@ def _render_sql(
 )
 class GraphSQL:
     """
-    Неизменяемый запрос с планом и правилами преобразования.
+    An immutable SQLAlchemy query and result mapper for a Strawberry selection.
+
+    Create a query with GraphSQL.from_info inside a resolver. Keep the return
+    value of each operation to apply filters, ordering and pagination. The
+    application owns the session and supplies access predicates.
     """
 
     root_model: type[Any]
@@ -80,7 +84,7 @@ class GraphSQL:
 
     def __post_init__(self) -> None:
         """
-        Проверить корень, задать лимит и подготовить преобразователь.
+        Check the root model, set the page limit and prepare the result mapper.
         """
 
         if self.plan.root.sqlalchemy_model is not self.root_model:
@@ -107,7 +111,7 @@ class GraphSQL:
     @property
     def result_mapper(self) -> CompiledResultMapper:
         """
-        Вернуть преобразователь, общий для копий запроса.
+        Return the compiled mapper for this selection and its projections.
         """
 
         mapper = self._result_mapper
@@ -129,7 +133,10 @@ class GraphSQL:
         limits: QueryLimits = DEFAULT_QUERY_LIMITS,
     ) -> GraphSQL:
         """
-        Построить запрос из информации резолвера Strawberry.
+        Build a query from the active Strawberry resolver and its result type.
+
+        Use the registry that owns root_type. For a paginated response,
+        pagination_field names the field containing the selected items.
         """
 
         plan = analyze_query_plan(
@@ -154,7 +161,11 @@ class GraphSQL:
         build_where_fn: Any,
     ) -> GraphSQL:
         """
-        Преобразовать прикладной фильтр в общий предикат.
+        Build a predicate for both data and count queries from an application
+        filter.
+
+        The callback receives the root model and filter value. None and
+        Strawberry UNSET leave the query unchanged.
         """
 
         if filter_obj is None or filter_obj is UNSET:
@@ -170,7 +181,7 @@ class GraphSQL:
         build_order_fn: Any,
     ) -> GraphSQL:
         """
-        Добавить порядок сортировки по правилам приложения.
+        Append ordering expressions returned by the application's order builder.
         """
 
         if order_obj is None or order_obj is UNSET:
@@ -193,7 +204,11 @@ class GraphSQL:
         offset: int | None = None,
     ) -> GraphSQL:
         """
-        Проверить размер и смещение страницы.
+        Set the page size and offset, using context attributes for omitted
+        values.
+
+        Both values must be nonnegative. A limit above max_page_size raises
+        QueryLimitError.
         """
 
         if info is not None:
@@ -233,7 +248,7 @@ class GraphSQL:
         where_clause: Any,
     ) -> GraphSQL:
         """
-        Добавить общее условие выборки данных и подсчёта.
+        Apply a SQLAlchemy predicate to both the data and count statements.
         """
 
         if where_clause is None or where_clause is True:
@@ -253,7 +268,7 @@ class GraphSQL:
         label: str | None = None,
     ) -> GraphSQL:
         """
-        Добавить выражение в результат SQL.
+        Append an SQL expression to the result rows, optionally with a label.
         """
 
         if expression is None:
@@ -274,7 +289,7 @@ class GraphSQL:
         *expressions: Any,
     ) -> GraphSQL:
         """
-        Добавить несколько выражений в результат SQL.
+        Append multiple SQL expressions to the result rows.
         """
 
         result = self
@@ -290,7 +305,8 @@ class GraphSQL:
         default: Any = None,
     ) -> GraphSQL:
         """
-        Связать дополнительную проекцию с полем ответа.
+        Map an SQL expression to a named response field with an optional
+        default.
         """
 
         if expression is None:
@@ -323,7 +339,7 @@ class GraphSQL:
         is_outer: bool = False,
     ) -> GraphSQL:
         """
-        Объявить соединение, обязательное для фильтра.
+        Include a relationship path needed by a filter in both statements.
         """
 
         join_spec = FilterJoinSpec(tuple(path), is_outer=is_outer)
@@ -341,7 +357,7 @@ class GraphSQL:
         transform: Callable[[Select[Any]], Select[Any]],
     ) -> GraphSQL:
         """
-        Добавить преобразование запроса данных.
+        Register a transformation of the data statement only.
         """
 
         return replace(
@@ -357,7 +373,7 @@ class GraphSQL:
         transform: Callable[[Select[Any]], Select[Any]],
     ) -> GraphSQL:
         """
-        Добавить преобразование запроса количества.
+        Register a transformation of the query used to count matching rows.
         """
 
         return replace(
@@ -375,7 +391,7 @@ class GraphSQL:
         dialect: Any | None = None,
     ) -> Select[Any]:
         """
-        Собрать запрос данных без выполнения.
+        Build the data statement without executing it.
         """
 
         statement = SQLCompiler().compile_result(
@@ -399,7 +415,7 @@ class GraphSQL:
         dialect: Any | None = None,
     ) -> Select[Any]:
         """
-        Собрать запрос количества без выполнения.
+        Build a count statement for the matching roots before pagination.
         """
 
         statement = SQLCompiler().compile_count(
@@ -424,7 +440,10 @@ class GraphSQL:
         literal_binds: bool = False,
     ) -> str:
         """
-        Вывести SQL для диагностики.
+        Render the data or count statement as SQL for inspection.
+
+        Placeholders preserve bound parameters by default. Use literal_binds
+        only with values that are safe to display.
         """
 
         statement = self.count_statement() if count else self.statement()
@@ -440,7 +459,10 @@ class GraphSQL:
         raise_on_missing: bool = True,
     ) -> GraphSQL:
         """
-        Проверить поля, для которых отсутствуют привязки.
+        Return this query after checking for selected fields without a mapping.
+
+        Raise GraphQLMappingError by default. Set raise_on_missing=False to log
+        a warning and continue.
         """
 
         missing = tuple(
@@ -460,7 +482,7 @@ class GraphSQL:
         session: Any,
     ) -> list[Any]:
         """
-        Получить и преобразовать страницу данных.
+        Execute the data statement and map the page to Strawberry objects.
         """
 
         result = await session.execute(self.statement())
@@ -477,7 +499,10 @@ class GraphSQL:
         partition_size: int = 500,
     ) -> AsyncIterator[Any]:
         """
-        Выдавать объекты порциями и закрыть курсор при выходе.
+        Yield mapped objects from an asynchronous SQLAlchemy result in batches.
+
+        Keep the session open while iterating. If iteration stops early, close
+        the async generator to release the database cursor.
         """
 
         if partition_size < 1:
@@ -514,7 +539,7 @@ class GraphSQL:
 
     def _plan_nodes(self) -> tuple[SelectionNode, ...]:
         """
-        Перечислить узлы плана в порядке обхода.
+        Traverse the nodes in the selection plan.
         """
 
         nodes: list[SelectionNode] = []

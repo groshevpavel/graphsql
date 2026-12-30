@@ -14,14 +14,14 @@ from dataclasses import dataclass
 )
 class ColumnMarker:
     """
-    Привязка поля к столбцу модели.
+    A field annotation that identifies a mapped column.
     """
 
     column_name: str | None = None
 
     def __repr__(self) -> str:
         """
-        Показать имя столбца.
+        Show the configured column name.
         """
 
         return f"ColumnMarker(column={self.column_name})"
@@ -33,7 +33,7 @@ class ColumnMarker:
 )
 class JoinMarker:
     """
-    Описание связи или скалярной проекции.
+    A field annotation for a relationship or one of its scalar values.
     """
 
     table_name: str | None = None
@@ -44,7 +44,7 @@ class JoinMarker:
 
     def __repr__(self) -> str:
         """
-        Показать параметры связи.
+        Show the relationship settings and optional scalar projection.
         """
 
         parts = [
@@ -63,7 +63,7 @@ class JoinMarker:
 
 def column(name: str | None = None) -> ColumnMarker:
     """
-    Указать имя столбца для аннотации поля.
+    Mark an annotated field as a column, optionally overriding its name.
     """
 
     return ColumnMarker(column_name=name)
@@ -78,7 +78,10 @@ def join(
     flatten: str | None = None,
 ) -> JoinMarker:
     """
-    Указать связь модели и параметры загрузки.
+    Map an annotated field to a SQLAlchemy relationship.
+
+    Use relationship_attr to select the model attribute. Set flatten to the name
+    of a column on a related object to expose a single scalar value.
     """
 
     return JoinMarker(

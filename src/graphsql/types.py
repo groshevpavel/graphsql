@@ -28,7 +28,7 @@ GRAPHSQL_EXTRA_PREFIX = "__graphsql_extra__"
 
 def flatten_label(field_name: str) -> str:
     """
-    Построить метку скалярной проекции.
+    Build the SQL label for a scalar projected from a related model.
     """
 
     return f"{GRAPHSQL_FLATTEN_PREFIX}{field_name}"
@@ -36,7 +36,7 @@ def flatten_label(field_name: str) -> str:
 
 def extra_label(field_name: str) -> str:
     """
-    Построить метку дополнительного поля.
+    Build the SQL label for an extra field projection.
     """
 
     return f"{GRAPHSQL_EXTRA_PREFIX}{field_name}"
@@ -45,7 +45,7 @@ def extra_label(field_name: str) -> str:
 @final
 class ExtraProjectionSpec(NamedTuple):
     """
-    Настройки вычисляемой проекции SQL.
+    An SQL expression and its destination in the mapped result.
     """
 
     field_name: str
@@ -60,7 +60,7 @@ class ExtraProjectionSpec(NamedTuple):
 )
 class FieldMetadata:
     """
-    Описание поля схемы и его зависимостей.
+    Mapping information and resolver dependencies for a schema field.
     """
 
     name: str
@@ -81,7 +81,7 @@ class FieldMetadata:
     @property
     def is_computed(self) -> bool:
         """
-        Проверить наличие пользовательского вычисления.
+        Return whether the field uses a custom computation.
         """
 
         return self.resolver is not None or self.is_manual_field
@@ -89,7 +89,7 @@ class FieldMetadata:
     @property
     def is_relationship(self) -> bool:
         """
-        Проверить привязку к связи.
+        Return whether the field maps to a relationship.
         """
 
         return self.join_table is not None or self.relationship_attr is not None
@@ -97,7 +97,7 @@ class FieldMetadata:
     @property
     def is_flatten(self) -> bool:
         """
-        Проверить проекцию одного связанного столбца.
+        Return whether the field projects a single related column.
         """
 
         return self.flatten_column is not None
@@ -105,14 +105,14 @@ class FieldMetadata:
     @property
     def is_scalar(self) -> bool:
         """
-        Проверить привязку к простому столбцу.
+        Return whether the field maps directly to a scalar column.
         """
 
         return self.sqlalchemy_column is not None and not self.is_relationship
 
     def get_root_dependencies(self) -> frozenset[str]:
         """
-        Собрать зависимости от собственной модели.
+        List the resolver dependencies on the current model.
         """
 
         return frozenset(
@@ -123,7 +123,7 @@ class FieldMetadata:
 
     def get_related_dependencies(self) -> dict[str, frozenset[str]]:
         """
-        Сгруппировать зависимости по связям.
+        Group resolver dependencies by relationship.
         """
 
         related: dict[str, set[str]] = {}
@@ -145,7 +145,7 @@ class FieldMetadata:
 )
 class FieldBinding:
     """
-    Проверенная привязка поля к атрибуту модели.
+    A validated mapping between a schema field and a model attribute.
     """
 
     metadata: FieldMetadata
@@ -161,7 +161,7 @@ class FieldBinding:
     @property
     def name(self) -> str:
         """
-        Получить имя поля Python.
+        Return the Python field name.
         """
 
         return self.metadata.name
@@ -174,7 +174,7 @@ class FieldBinding:
 )
 class TypeBinding:
     """
-    Набор проверенных привязок одного типа.
+    The validated field bindings of a Strawberry type.
     """
 
     strawberry_type: type[Any]
@@ -186,7 +186,7 @@ class TypeBinding:
         field_name: str,
     ) -> FieldBinding:
         """
-        Найти привязку по имени.
+        Look up a binding by its field name.
         """
 
         for binding in self.fields:
@@ -203,7 +203,7 @@ class TypeBinding:
 )
 class QueryLimits:
     """
-    Ограничения сложности выборки и размера страницы.
+    Limits on selection complexity and the number of root rows per page.
     """
 
     max_depth: int = 10
@@ -214,7 +214,7 @@ class QueryLimits:
 
     def __post_init__(self) -> None:
         """
-        Проверить диапазоны лимитов.
+        Validate the configured limits.
         """
 
         if self.max_depth > 100:
@@ -248,7 +248,7 @@ DEFAULT_QUERY_LIMITS = QueryLimits()
 )
 class FilterJoinSpec:
     """
-    Путь обязательного соединения для фильтрации.
+    A relationship path required by a filter predicate.
     """
 
     path: FieldPath
@@ -256,7 +256,7 @@ class FilterJoinSpec:
 
     def __post_init__(self) -> None:
         """
-        Проверить непустой путь связи.
+        Require a nonempty relationship path.
         """
 
         if not self.path or any(
@@ -275,7 +275,7 @@ class FilterJoinSpec:
 )
 class QuerySpec:
     """
-    Параметры запроса, независимые от плана полей.
+    Request-specific options applied to a reusable selection plan.
     """
 
     predicates: tuple[Any, ...] = field(default_factory=tuple)
@@ -293,7 +293,7 @@ class QuerySpec:
 
     def __post_init__(self) -> None:
         """
-        Проверить значения пагинации.
+        Validate the pagination values.
         """
 
         if self.limit is not None and self.limit < 0:
@@ -313,7 +313,7 @@ class QuerySpec:
 )
 class PlanCost:
     """
-    Оценка сложности плана.
+    The measured complexity of a selection plan.
     """
 
     max_depth: int
@@ -329,7 +329,7 @@ class PlanCost:
 )
 class FieldSelection:
     """
-    Выбранное поле с путями схемы и ответа.
+    A selected field with distinct paths for the schema and the response.
     """
 
     name: str
@@ -346,7 +346,7 @@ class FieldSelection:
 )
 class SelectionNode:
     """
-    Узел дерева выбранных полей.
+    One branch of the selection tree and its field bindings.
     """
 
     schema_path: FieldPath
@@ -370,7 +370,7 @@ class SelectionNode:
 )
 class QueryPlan:
     """
-    План загрузки для конкретной выборки.
+    An immutable loading plan for a specific GraphQL selection.
     """
 
     root: SelectionNode
@@ -389,7 +389,7 @@ class QueryPlan:
 )
 class ParentDependency:
     """
-    Столбцы родительской модели для резолвера.
+    Columns that a field resolver reads from an ancestor model.
     """
 
     model: type[Any]
@@ -399,7 +399,7 @@ class ParentDependency:
     @property
     def prefix(self) -> str:
         """
-        Выбрать префикс скрытого атрибута.
+        Choose the prefix for private attributes holding ancestor values.
         """
 
         return self.alias or self.model.__name__

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1rc1
+
+- Use English throughout the API docstrings, examples, tests and scripts.
+- Clarify how to build a query, apply filters and close a stream early.
+- Document the English language convention for contributors.
+
 ## 0.1.0
 
 First public PyPI release. The library has the same behavior as 0.1.0rc1.

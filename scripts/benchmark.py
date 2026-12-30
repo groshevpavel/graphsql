@@ -30,7 +30,7 @@ from graphsql import (
 
 class Base(DeclarativeBase):
     """
-    Основа моделей для замеров.
+    Base class for the benchmark models.
     """
 
     pass
@@ -38,7 +38,7 @@ class Base(DeclarativeBase):
 
 class WideRecord(Base):
     """
-    Модель с широким набором столбцов.
+    A row with many columns for testing wide selections.
     """
 
     __tablename__ = "graphsql_benchmark_wide"
@@ -72,7 +72,7 @@ class WideRecord(Base):
 
 class DeepRoot(Base):
     """
-    Корень вложенной выборки.
+    The root of a four-level relationship chain.
     """
 
     __tablename__ = "graphsql_benchmark_deep_root"
@@ -83,7 +83,7 @@ class DeepRoot(Base):
 
 class DeepChild(Base):
     """
-    Второй уровень выборки.
+    The second level of the benchmark relationship chain.
     """
 
     __tablename__ = "graphsql_benchmark_deep_child"
@@ -100,7 +100,7 @@ class DeepChild(Base):
 
 class DeepGrandchild(Base):
     """
-    Третий уровень выборки.
+    The third level of the benchmark relationship chain.
     """
 
     __tablename__ = "graphsql_benchmark_deep_grandchild"
@@ -115,7 +115,7 @@ class DeepGrandchild(Base):
 
 class DeepLeaf(Base):
     """
-    Конечная модель выборки.
+    The last model in the benchmark relationship chain.
     """
 
     __tablename__ = "graphsql_benchmark_deep_leaf"
@@ -138,7 +138,7 @@ registry = TypeRegistry()
 @strawberry.type
 class WideRecordType:
     """
-    Проекция широкой записи.
+    Strawberry projection of a wide row.
     """
 
     id: int
@@ -175,7 +175,7 @@ class WideRecordType:
 @strawberry.type
 class DeepLeafType:
     """
-    Проекция конечного узла.
+    Strawberry projection of the leaf model.
     """
 
     id: int
@@ -189,7 +189,7 @@ class DeepLeafType:
 @strawberry.type
 class DeepGrandchildType:
     """
-    Проекция третьего уровня.
+    Strawberry projection of a grandchild and its leaf.
     """
 
     id: int
@@ -209,7 +209,7 @@ class DeepGrandchildType:
 @strawberry.type
 class DeepChildType:
     """
-    Проекция второго уровня.
+    Strawberry projection of a child and its descendants.
     """
 
     id: int
@@ -229,7 +229,7 @@ class DeepChildType:
 @strawberry.type
 class DeepRootType:
     """
-    Проекция корня.
+    The root projection for the nested selection benchmark.
     """
 
     id: int
@@ -245,7 +245,7 @@ class DeepRootType:
 @dataclass
 class FieldNode:
     """
-    Поле синтетического запроса.
+    A field in a synthetic GraphQL selection.
     """
 
     name: str
@@ -255,7 +255,7 @@ class FieldNode:
 @dataclass(frozen=True)
 class BenchmarkResult:
     """
-    Метрики затрат процессора и памяти.
+    CPU time and memory measurements for a benchmark run.
     """
 
     wide_cold_cpu_us: float
@@ -278,7 +278,7 @@ THRESHOLDS = {
 
 def _info(*fields: FieldNode) -> SimpleNamespace:
     """
-    Сформировать вход планировщика.
+    Build resolver input for the selection planner.
     """
 
     return SimpleNamespace(
@@ -293,7 +293,7 @@ def _info(*fields: FieldNode) -> SimpleNamespace:
 
 def _wide_info() -> SimpleNamespace:
     """
-    Выбрать столбцы широкой записи.
+    Select the columns of a wide record.
     """
 
     return _info(
@@ -313,7 +313,7 @@ def _wide_info() -> SimpleNamespace:
 
 def _deep_info() -> SimpleNamespace:
     """
-    Собрать запрос с вложенными фрагментами.
+    Build a deeply nested selection with fragments.
     """
 
     return _info(
@@ -349,7 +349,7 @@ def _median_cpu_seconds(
     rounds: int = 5,
 ) -> float:
     """
-    Получить медианное время одного вызова.
+    Measure the median CPU time per call.
     """
 
     samples: list[float] = []
@@ -369,7 +369,7 @@ def run_benchmark(
     large_items: int = 5000,
 ) -> BenchmarkResult:
     """
-    Измерить планирование и преобразование пакета объектов.
+    Measure selection planning and batch conversion of ORM objects.
     """
 
     planner = SelectionPlanner(type_registry=registry)
@@ -446,7 +446,7 @@ def run_benchmark(
 
 def _failures(result: BenchmarkResult) -> list[str]:
     """
-    Перечислить превышения порогов.
+    List the benchmark thresholds that the measurements exceeded.
     """
 
     values = asdict(result)
@@ -467,7 +467,7 @@ def _failures(result: BenchmarkResult) -> list[str]:
 
 def main() -> int:
     """
-    Вывести метрики и завершиться с кодом проверки.
+    Print the metrics and set the exit status for the benchmark check.
     """
 
     parser = argparse.ArgumentParser()

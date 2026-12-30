@@ -24,7 +24,7 @@ from graphsql import (
 
 class Base(DeclarativeBase):
     """
-    Основа демонстрационных моделей.
+    Base class for the SQLAlchemy models in the example.
     """
 
     pass
@@ -32,7 +32,7 @@ class Base(DeclarativeBase):
 
 class Author(Base):
     """
-    Автор книг.
+    An author who can have multiple books.
     """
 
     __tablename__ = "authors"
@@ -43,7 +43,7 @@ class Author(Base):
 
 class Book(Base):
     """
-    Книга с числом страниц и ссылкой на автора.
+    A book with a page count and a reference to its author.
     """
 
     __tablename__ = "books"
@@ -65,7 +65,7 @@ registry = TypeRegistry()
 @strawberry.type
 class Writer:
     """
-    Имя автора в схеме.
+    The author's public name in the catalogue.
     """
 
     full_name: str
@@ -78,7 +78,7 @@ class Writer:
 @strawberry.type
 class Publication:
     """
-    Поля книги, доступные читателю.
+    The fields a reader can request for a book.
     """
 
     id: int
@@ -90,7 +90,7 @@ class Publication:
     @depends_on("pages")
     def reading_hours(self) -> int:
         """
-        Оценить длительность чтения при темпе 30 страниц в час.
+        Estimate reading time at 30 pages per hour, rounded up to whole hours.
         """
 
         return (self._pages + 29) // 30
@@ -99,7 +99,7 @@ class Publication:
 @strawberry.type
 class Query:
     """
-    Запросы к книжному каталогу.
+    The root query for the book catalogue.
     """
 
     @strawberry.field
@@ -108,7 +108,7 @@ class Query:
         info: Info,
     ) -> list[Publication]:
         """
-        Прочитать страницу каталога в отдельной сессии.
+        Read one page of books in a dedicated database session.
         """
 
         graph = GraphSQL.from_info(
@@ -131,7 +131,7 @@ QUERY = "{ books { id title author { fullName } readingHours } }"
 
 async def run(query: str = QUERY) -> tuple[dict[str, Any], list[str]]:
     """
-    Выполнить запрос в памяти и вернуть данные и список SQL.
+    Run a query against an in-memory database and return its data and SQL.
     """
 
     engine = create_async_engine(url="sqlite+aiosqlite://")
@@ -145,7 +145,7 @@ async def run(query: str = QUERY) -> tuple[dict[str, Any], list[str]]:
         *_args: Any,
     ) -> None:
         """
-        Записать выполненные запросы чтения.
+        Record each SELECT statement without its parameter values.
         """
 
         if statement.startswith("SELECT"):

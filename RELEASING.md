@@ -5,8 +5,8 @@ from main. Manual runs only verify and archive the distributions.
 
 | New tag | Required package version | Destination |
 | --- | --- | --- |
-| `v0.1.0rc1` | `0.1.0rc1` | TestPyPI |
-| `v0.1.0` | `0.1.0` | PyPI followed by GitHub Release |
+| `v0.1.1rc1` | `0.1.1rc1` | TestPyPI |
+| `v0.1.1` | `0.1.1` | PyPI followed by GitHub Release |
 
 ## Configuration
 

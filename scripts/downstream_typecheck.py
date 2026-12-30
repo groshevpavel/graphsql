@@ -25,7 +25,7 @@ def compile_facade(
     registry: TypeRegistry,
 ) -> GraphSQL:
     """
-    Проверить типы публичного интерфейса в клиентском коде.
+    Check the public API from the perspective of a typed client.
     """
 
     limits = QueryLimits(

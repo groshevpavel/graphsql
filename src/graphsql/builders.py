@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 @dataclass(slots=True)
 class _LoaderNode:
     """
-    Узел дерева загрузки связанных объектов.
+    A mutable node in the relationship loader tree used during compilation.
     """
 
     model: type[Any]
@@ -39,7 +39,7 @@ class _LoaderNode:
 
 class SQLCompiler:
     """
-    Компилятор запросов SQLAlchemy по плану выборки.
+    Compile a selection plan and query options into SQLAlchemy statements.
     """
 
     def compile_result(
@@ -48,7 +48,7 @@ class SQLCompiler:
         spec: QuerySpec | None = None,
     ) -> Select[Any]:
         """
-        Собрать запрос данных с фильтрами и пагинацией.
+        Build the data statement with filters, loaders, ordering and pagination.
         """
 
         effective_spec = spec or QuerySpec()
@@ -107,7 +107,7 @@ class SQLCompiler:
         spec: QuerySpec | None = None,
     ) -> Select[Any]:
         """
-        Посчитать корневые объекты с учётом общих фильтров.
+        Build a statement that counts matching root objects before pagination.
         """
 
         effective_spec = spec or QuerySpec()
@@ -151,7 +151,7 @@ class SQLCompiler:
         plan: QueryPlan,
     ) -> _LoaderNode:
         """
-        Построить дерево загрузки столбцов и связей.
+        Collect the columns and relationships needed at each path.
         """
 
         root = _LoaderNode(model=plan.root.sqlalchemy_model)
@@ -163,7 +163,7 @@ class SQLCompiler:
             ancestors: tuple[tuple[SelectionNode, _LoaderNode], ...],
         ) -> None:
             """
-            Собрать зависимости текущего узла и его потомков.
+            Collect dependencies for this node and its descendants.
             """
 
             self._add_primary_keys(node=loader_node)
@@ -254,7 +254,7 @@ class SQLCompiler:
         relationship_name: str,
     ) -> _LoaderNode:
         """
-        Получить или создать узел связи.
+        Find or create the loader node for a relationship.
         """
 
         existing = parent.children.get(relationship_name)
@@ -277,7 +277,7 @@ class SQLCompiler:
         node: _LoaderNode,
     ) -> Any:
         """
-        Настроить пакетную загрузку для ветви.
+        Configure batched relationship loading for one branch.
         """
 
         relationship = getattr(parent_model, cast(str, node.relationship_name))
@@ -303,7 +303,7 @@ class SQLCompiler:
         plan: QueryPlan,
     ) -> Select[Any]:
         """
-        Добавить скалярные проекции связанных таблиц.
+        Add scalar projections from related tables to the data statement.
         """
 
         flatten_selections: list[tuple[tuple[str, ...], Any]] = []
@@ -373,7 +373,7 @@ class SQLCompiler:
         joins: tuple[FilterJoinSpec, ...],
     ) -> Select[Any]:
         """
-        Присоединить таблицы для фильтрации.
+        Apply the joins required by filter predicates.
         """
 
         normalized = SQLCompiler._normalize_filter_joins(
@@ -401,7 +401,7 @@ class SQLCompiler:
         joins: tuple[FilterJoinSpec, ...],
     ) -> tuple[FilterJoinSpec, ...]:
         """
-        Проверить пути соединений и убрать повторы.
+        Validate filter join paths and remove duplicates.
         """
 
         prefix_outer: dict[tuple[str, ...], bool] = {}
@@ -443,7 +443,7 @@ class SQLCompiler:
         spec: QuerySpec,
     ) -> None:
         """
-        Исключить соединения, размножающие строки страницы.
+        Reject joins that could duplicate root rows on a result page.
         """
 
         if spec.limit is None and spec.offset is None:
@@ -463,7 +463,7 @@ class SQLCompiler:
     @staticmethod
     def _flatten_alias(path: tuple[str, ...]) -> str:
         """
-        Построить псевдоним таблицы по пути связи.
+        Derive a table alias from the relationship path.
         """
 
         raw_path = "_".join(path)
@@ -477,7 +477,7 @@ class SQLCompiler:
     @staticmethod
     def _attribute_key(attribute: Any) -> str:
         """
-        Получить ключ атрибута модели.
+        Return the key of a mapped model attribute.
         """
 
         return cast(str, getattr(attribute, "key", str(attribute)))
@@ -488,7 +488,7 @@ class SQLCompiler:
         column_name: str,
     ) -> None:
         """
-        Включить именованный столбец в загрузку.
+        Include a named column in the loader's selection.
         """
 
         attribute = getattr(node.model, column_name, None)
@@ -504,7 +504,7 @@ class SQLCompiler:
         node: _LoaderNode,
     ) -> None:
         """
-        Добавить столбцы первичного ключа.
+        Include the primary key columns needed to identify each object.
         """
 
         for attribute in self._primary_key_attributes(model=node.model):
@@ -515,7 +515,7 @@ class SQLCompiler:
     @staticmethod
     def _primary_key_attributes(model: type[Any]) -> tuple[Any, ...]:
         """
-        Найти атрибуты первичного ключа.
+        Return the attributes that make up the model's primary key.
         """
 
         mapper: Mapper[Any] = inspect(model)

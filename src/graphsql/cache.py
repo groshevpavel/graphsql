@@ -15,7 +15,7 @@ from .types import QueryLimits, QueryPlan
 )
 class CacheStats:
     """
-    Снимок статистики кеша.
+    A snapshot of cache usage and capacity.
     """
 
     size: int
@@ -27,7 +27,7 @@ class CacheStats:
 
 class BoundedLRU[K, V]:
     """
-    Ограниченный потокобезопасный кеш с вытеснением по давности.
+    A thread-safe cache that evicts the least recently used entry.
     """
 
     def __init__(
@@ -35,7 +35,7 @@ class BoundedLRU[K, V]:
         max_size: int = 1000,
     ) -> None:
         """
-        Задать вместимость и обнулить счётчики.
+        Set the cache capacity and initialize the counters.
         """
 
         if max_size < 1:
@@ -53,7 +53,7 @@ class BoundedLRU[K, V]:
         key: K,
     ) -> V | None:
         """
-        Найти запись и обновить порядок обращений.
+        Look up a key and mark a hit as the most recent access.
         """
 
         with self._lock:
@@ -72,7 +72,7 @@ class BoundedLRU[K, V]:
         value: V,
     ) -> None:
         """
-        Сохранить значение и при необходимости вытеснить старое.
+        Store a value and evict the oldest entry if the cache is full.
         """
 
         with self._lock:
@@ -84,7 +84,7 @@ class BoundedLRU[K, V]:
 
     def clear(self) -> None:
         """
-        Удалить записи и обнулить статистику.
+        Remove all entries and reset the counters.
         """
 
         with self._lock:
@@ -95,7 +95,7 @@ class BoundedLRU[K, V]:
 
     def __len__(self) -> int:
         """
-        Подсчитать записи в кеше.
+        Return the number of cached entries.
         """
 
         with self._lock:
@@ -103,7 +103,7 @@ class BoundedLRU[K, V]:
 
     def stats(self) -> CacheStats:
         """
-        Снять статистику под блокировкой.
+        Read the cache counters while holding the lock.
         """
 
         with self._lock:
@@ -122,7 +122,7 @@ class BoundedLRU[K, V]:
 )
 class PlanCacheKey:
     """
-    Ключ плана с учётом схемы и ограничений.
+    Identify a plan by selection, schema, registry revision and limits.
     """
 
     fingerprint: str
@@ -136,5 +136,5 @@ class PlanCacheKey:
 
 class PlanCache(BoundedLRU[PlanCacheKey, QueryPlan]):
     """
-    Кеш неизменяемых планов запросов.
+    A bounded cache of immutable query plans.
     """

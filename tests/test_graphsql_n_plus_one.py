@@ -25,7 +25,7 @@ from graphsql import GraphSQL, auto_resolve, depends_on, depends_on_parent, join
 
 class Base(DeclarativeBase):
     """
-    Основа тестовых моделей SQLAlchemy.
+    Base class for the SQLAlchemy test models.
     """
 
     pass
@@ -33,7 +33,7 @@ class Base(DeclarativeBase):
 
 class N1Parent(Base):
     """
-    Модель N1Parent для проверки загрузки.
+    A parent with multiple children and a related detail record.
     """
 
     __tablename__ = "test_graphsql_n1_parent"
@@ -49,7 +49,7 @@ class N1Parent(Base):
 
 class N1Child(Base):
     """
-    Модель N1Child для проверки загрузки.
+    A child with its own collection of grandchildren.
     """
 
     __tablename__ = "test_graphsql_n1_child"
@@ -67,7 +67,7 @@ class N1Child(Base):
 
 class N1Grandchild(Base):
     """
-    Модель N1Grandchild для проверки загрузки.
+    A nested model used to measure query counts across levels.
     """
 
     __tablename__ = "test_graphsql_n1_grandchild"
@@ -82,7 +82,7 @@ class N1Grandchild(Base):
 
 class N1Detail(Base):
     """
-    Модель N1Detail для проверки загрузки.
+    A related record that supplies a hidden dependency.
     """
 
     __tablename__ = "test_graphsql_n1_detail"
@@ -99,7 +99,7 @@ class N1Detail(Base):
 @strawberry.type
 class N1GrandchildType:
     """
-    Проекция N1GrandchildType для проверки загрузки.
+    A nested projection whose resolver reads ancestor values.
     """
 
     id: int
@@ -112,7 +112,7 @@ class N1GrandchildType:
     @depends_on_parent(N1Child.value)
     def lineage_label(self) -> str:
         """
-        Составить подпись из значений предков.
+        Build a label from the loaded ancestor values.
         """
 
         return f"{self._N1Parent_name}:{self._N1Child_value}:{self.value}"
@@ -122,7 +122,7 @@ class N1GrandchildType:
 @strawberry.type
 class N1ChildType:
     """
-    Проекция N1ChildType для проверки загрузки.
+    A projection of a child and its grandchildren.
     """
 
     id: int
@@ -141,7 +141,7 @@ class N1ChildType:
 @strawberry.type
 class N1DetailType:
     """
-    Проекция N1DetailType для проверки загрузки.
+    A projection of the related detail record.
     """
 
     id: int
@@ -152,7 +152,7 @@ class N1DetailType:
 @strawberry.type
 class N1ParentType:
     """
-    Проекция N1ParentType для проверки загрузки.
+    The root projection for measuring relationship loads.
     """
 
     id: int
@@ -171,7 +171,7 @@ class N1ParentType:
 @strawberry.type
 class N1ParentWithDottedDependencyType:
     """
-    Проекция N1ParentWithDottedDependencyType для проверки загрузки.
+    A root projection with a dependency on a related column.
     """
 
     id: int
@@ -180,7 +180,7 @@ class N1ParentWithDottedDependencyType:
     @depends_on("detail.label")
     def detail_label(self) -> str | None:
         """
-        Получить подпись связанной записи.
+        Read the label from the loaded detail record.
         """
 
         return getattr(self, "_detail_label", None)
@@ -189,7 +189,7 @@ class N1ParentWithDottedDependencyType:
 @dataclass
 class FieldNode:
     """
-    Поле тестового дерева выбора.
+    One field in a test selection tree.
     """
 
     name: str
@@ -199,7 +199,7 @@ class FieldNode:
 
 class AsyncSessionAdapter:
     """
-    Тестовый объект AsyncSessionAdapter для проверки загрузки.
+    Expose asynchronous execution over a synchronous test session.
     """
 
     def __init__(
@@ -207,7 +207,7 @@ class AsyncSessionAdapter:
         session: Session,
     ) -> None:
         """
-        Подготовить состояние тестового объекта.
+        Initialize the test object's state.
         """
 
         self.session = session
@@ -217,7 +217,7 @@ class AsyncSessionAdapter:
         stmt: Any,
     ) -> Any:
         """
-        Выполнить запрос через тестовую сессию.
+        Execute the statement through the test session.
         """
 
         return self.session.execute(stmt)
@@ -226,7 +226,7 @@ class AsyncSessionAdapter:
 @pytest.fixture
 def session() -> Iterator[Session]:
     """
-    Создать сессию для проверки выборки.
+    Create a session with the rows needed by the test.
     """
 
     engine = create_engine(
@@ -273,7 +273,7 @@ def session() -> Iterator[Session]:
 @contextmanager
 def count_selects(session: Session) -> Iterator[list[str]]:
     """
-    Записать обращения к базе для контроля числа выборок.
+    Record SELECT statements so the test can count database reads.
     """
 
     statements: list[str] = []
@@ -287,7 +287,7 @@ def count_selects(session: Session) -> Iterator[list[str]]:
         _executemany: bool,
     ) -> None:
         """
-        Записать очередной запрос чтения.
+        Record a SELECT statement before execution.
         """
 
         if statement.lstrip().upper().startswith("SELECT"):
@@ -304,7 +304,7 @@ def count_selects(session: Session) -> Iterator[list[str]]:
 
 def _info(*fields: FieldNode) -> Info:
     """
-    Собрать контекст выбора полей.
+    Build a resolver context for the selected fields.
     """
 
     return cast(
@@ -328,7 +328,7 @@ async def test_one_to_many_relationship_uses_batched_selectinload(
     session: Session,
 ) -> None:
     """
-    Проверить пакетную загрузку коллекции.
+    Load a collection in a single batch for all parents.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -373,7 +373,7 @@ async def test_nested_relationships_use_one_query_per_relationship_level(
     session: Session,
 ) -> None:
     """
-    Проверить один запрос на уровень вложенности.
+    Check that each selected relationship level adds one batched query.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -416,7 +416,7 @@ async def test_unrequested_relationship_does_not_issue_additional_queries(
     session: Session,
 ) -> None:
     """
-    Проверить отсутствие лишних запросов к связям.
+    Avoid extra queries for relationships omitted from the selection.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -444,7 +444,7 @@ def test_raiseload_blocks_unrequested_relationship_lazy_load(
     session: Session,
 ) -> None:
     """
-    Проверить запрет ленивой загрузки.
+    Block lazy access to a relationship that the query did not request.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -467,7 +467,7 @@ async def test_dotted_depends_on_loads_related_dependency_without_n_plus_one(
     session: Session,
 ) -> None:
     """
-    Проверить загрузку зависимостей без запроса на каждый объект.
+    Batch a resolver's related column dependency across all parents.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -498,7 +498,7 @@ async def test_parent_values_without_extra_queries(
     session: Session,
 ) -> None:
     """
-    Проверить передачу данных предков во вложенные поля.
+    Read ancestor values without issuing additional queries.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -544,12 +544,12 @@ async def test_parent_values_without_extra_queries(
 
 def test_depends_on_parent_accepts_string_columns_with_explicit_model() -> None:
     """
-    Проверить строковые имена столбцов с явной моделью.
+    Accept column names when the dependency specifies its parent model.
     """
 
     def resolver() -> None:
         """
-        Описать тестовый резолвер.
+        Provide a test resolver for dependency declarations.
         """
 
         return None
@@ -568,7 +568,7 @@ def test_depends_on_parent_accepts_string_columns_with_explicit_model() -> None:
 
 def test_depends_on_parent_rejects_strings_without_model() -> None:
     """
-    Проверить отказ при строковом имени без модели.
+    Reject ancestor column names without a model.
     """
 
     with pytest.raises(Exception, match="requires model"):
@@ -577,7 +577,7 @@ def test_depends_on_parent_rejects_strings_without_model() -> None:
 
 def test_depends_on_parent_rejects_mixed_models_in_one_decorator() -> None:
     """
-    Проверить отказ при смешении родительских моделей.
+    Reject columns from different models in a single dependency declaration.
     """
 
     with pytest.raises(Exception, match="expected columns from N1Parent"):

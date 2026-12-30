@@ -17,11 +17,11 @@ Start in a new directory. Clone the source for the demo and use an isolated
 environment for the published package.
 
 ```bash
-git clone --branch v0.1.0 --depth 1 https://github.com/groshevpavel/graphsql.git
+git clone --depth 1 https://github.com/groshevpavel/graphsql.git
 cd graphsql
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install graphsql==0.1.0 aiosqlite
+python -m pip install graphsql aiosqlite
 python examples/quickstart.py
 ```
 

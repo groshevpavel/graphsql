@@ -43,7 +43,7 @@ from graphsql.types import extra_label, flatten_label
 
 class Base(DeclarativeBase):
     """
-    Основа тестовых моделей SQLAlchemy.
+    Base class for the SQLAlchemy test models.
     """
 
     pass
@@ -51,7 +51,7 @@ class Base(DeclarativeBase):
 
 class CompilerParent(Base):
     """
-    Модель CompilerParent для проверки SQL.
+    A parent model for checking compiled SQL.
     """
 
     __tablename__ = "test_graphsql_compiler_parent"
@@ -66,7 +66,7 @@ class CompilerParent(Base):
 
 class CompilerChild(Base):
     """
-    Модель CompilerChild для проверки SQL.
+    A child model with a column required by a field resolver.
     """
 
     __tablename__ = "test_graphsql_compiler_child"
@@ -82,7 +82,7 @@ class CompilerChild(Base):
 
 class CompilerDetail(Base):
     """
-    Модель CompilerDetail для проверки SQL.
+    A related model used for scalar projections.
     """
 
     __tablename__ = "test_graphsql_compiler_detail"
@@ -93,7 +93,7 @@ class CompilerDetail(Base):
 
 class CompilerDualParent(Base):
     """
-    Модель CompilerDualParent для проверки SQL.
+    A model with two relationships to the same target table.
     """
 
     __tablename__ = "test_graphsql_compiler_dual_parent"
@@ -121,7 +121,7 @@ compiler_registry = TypeRegistry()
 @strawberry.type
 class CompilerChildType:
     """
-    Проекция CompilerChildType для проверки SQL.
+    A child projection with a computed display value.
     """
 
     if TYPE_CHECKING:
@@ -133,7 +133,7 @@ class CompilerChildType:
     @depends_on("value")
     def display_value(self) -> str:
         """
-        Вернуть значение из скрытой зависимости.
+        Read the value loaded for the computed field.
         """
 
         return self._value
@@ -146,7 +146,7 @@ class CompilerChildType:
 @strawberry.type
 class CompilerParentType:
     """
-    Проекция CompilerParentType для проверки SQL.
+    A parent projection used to compare data and count statements.
     """
 
     id: int
@@ -167,7 +167,7 @@ class CompilerParentType:
 @strawberry.type
 class CompilerDualParentType:
     """
-    Проекция CompilerDualParentType для проверки SQL.
+    A projection with two paths to the same related table.
     """
 
     id: int
@@ -192,7 +192,7 @@ class CompilerDualParentType:
 @dataclass
 class FieldNode:
     """
-    Поле тестового дерева выбора.
+    One field in a test selection tree.
     """
 
     name: str
@@ -201,7 +201,7 @@ class FieldNode:
 
 def _info(*fields: FieldNode) -> Info:
     """
-    Собрать контекст выбора полей.
+    Build a resolver context for the selected fields.
     """
 
     return cast(
@@ -223,7 +223,7 @@ def _info(*fields: FieldNode) -> Info:
 
 def _sql(statement: Any) -> str:
     """
-    Скомпилировать SQL для сравнения.
+    Compile a statement to SQL for comparison.
     """
 
     return str(
@@ -239,7 +239,7 @@ def _by_name(
     _value: object,
 ) -> list[Any]:
     """
-    Отсортировать по имени.
+    Sort results by name.
     """
 
     return [model.name.asc()]
@@ -247,7 +247,7 @@ def _by_name(
 
 def test_sql_compiler_separates_result_and_count_semantics() -> None:
     """
-    Проверить разделение запросов данных и количества.
+    Distinguish the projections and pagination of data and count queries.
     """
 
     plan = SelectionPlanner(type_registry=compiler_registry).plan(
@@ -302,7 +302,7 @@ def test_sql_compiler_separates_result_and_count_semantics() -> None:
 
 def test_sql_compiler_loads_only_selected_and_dependency_columns() -> None:
     """
-    Проверить точную выборку столбцов и зависимостей.
+    Restrict loaded columns to selected fields and their dependencies.
     """
 
     engine = create_engine(url="sqlite+pysqlite:///:memory:")
@@ -352,7 +352,7 @@ def test_sql_compiler_loads_only_selected_and_dependency_columns() -> None:
         _many: bool,
     ) -> None:
         """
-        Сохранить текст выполненного запроса.
+        Record the SQL sent to the database.
         """
 
         statements.append(statement)
@@ -380,7 +380,7 @@ def test_filter_join_is_explicit_and_counted_independently_from_selection() -> (
     None
 ):
     """
-    Проверить применение явных соединений в подсчёте.
+    Include explicit filter joins in counts independently of field selection.
     """
 
     plan = SelectionPlanner(type_registry=compiler_registry).plan(
@@ -422,7 +422,7 @@ def test_filter_join_is_explicit_and_counted_independently_from_selection() -> (
 
 def test_paginated_to_many_filter_join_requires_exists_predicate() -> None:
     """
-    Проверить запрет размножения корней при пагинации.
+    Require an EXISTS predicate for a paginated collection filter.
     """
 
     plan = SelectionPlanner(type_registry=compiler_registry).plan(
@@ -447,7 +447,7 @@ def test_paginated_to_many_filter_join_requires_exists_predicate() -> None:
 
 def test_ambiguous_filter_join_fails_before_emitting_sql() -> None:
     """
-    Проверить отказ при неоднозначном соединении.
+    Reject ambiguous filter joins before emitting SQL.
     """
 
     plan = SelectionPlanner(type_registry=compiler_registry).plan(
@@ -476,7 +476,7 @@ def test_flatten_paths_to_same_table_use_distinct_deterministic_aliases() -> (
     None
 ):
     """
-    Проверить разные псевдонимы путей к одной таблице.
+    Assign distinct, deterministic aliases to paths targeting the same table.
     """
 
     engine = create_engine(url="sqlite+pysqlite:///:memory:")
@@ -540,7 +540,7 @@ def test_flatten_paths_to_same_table_use_distinct_deterministic_aliases() -> (
 
 async def test_graphsql_fetch_maps_flatten_aliases() -> None:
     """
-    Проверить чтение проекций по меткам.
+    Map flattened values from separate aliases of the same table.
     """
 
     engine = create_engine(url="sqlite+pysqlite:///:memory:")
@@ -567,7 +567,7 @@ async def test_graphsql_fetch_maps_flatten_aliases() -> None:
 
         class SessionAdapter:
             """
-            Тестовый объект SessionAdapter для проверки SQL.
+            Expose an asynchronous interface to the PostgreSQL test session.
             """
 
             async def execute(
@@ -575,7 +575,7 @@ async def test_graphsql_fetch_maps_flatten_aliases() -> None:
                 statement: Any,
             ) -> Any:
                 """
-                Выполнить запрос через тестовую сессию.
+                Execute the statement through the test session.
                 """
 
                 return session.execute(statement)
@@ -606,7 +606,7 @@ async def test_graphsql_fetch_maps_flatten_aliases() -> None:
 
 def test_query_spec_is_immutable_and_graphsql_uses_plan_compiler() -> None:
     """
-    Проверить неизменяемость спецификации при компиляции.
+    Build statements from an immutable query specification and selection plan.
     """
 
     spec = QuerySpec()
@@ -652,7 +652,7 @@ def test_query_spec_is_immutable_and_graphsql_uses_plan_compiler() -> None:
 
 def test_graphsql_keeps_result_and_count_transforms_separate() -> None:
     """
-    Проверить независимость преобразований двух запросов.
+    Apply result and count transformations to their respective statements.
     """
 
     graph_sql = GraphSQL.from_info(

@@ -15,7 +15,7 @@ from graphsql.cache import PlanCache
 
 class Base(DeclarativeBase):
     """
-    Основа тестовых моделей SQLAlchemy.
+    Base class for the SQLAlchemy test models.
     """
 
     pass
@@ -23,7 +23,7 @@ class Base(DeclarativeBase):
 
 class ConcurrentAlpha(Base):
     """
-    Модель ConcurrentAlpha для проверки изоляции.
+    The first model in the registry isolation test.
     """
 
     __tablename__ = "test_graphsql_concurrent_alpha"
@@ -34,7 +34,7 @@ class ConcurrentAlpha(Base):
 
 class ConcurrentBeta(Base):
     """
-    Модель ConcurrentBeta для проверки изоляции.
+    The second model in the registry isolation test.
     """
 
     __tablename__ = "test_graphsql_concurrent_beta"
@@ -46,7 +46,7 @@ class ConcurrentBeta(Base):
 @strawberry.type
 class ConcurrentAlphaType:
     """
-    Проекция ConcurrentAlphaType для проверки изоляции.
+    The projection registered in the first registry.
     """
 
     id: int
@@ -56,7 +56,7 @@ class ConcurrentAlphaType:
 @strawberry.type
 class ConcurrentBetaType:
     """
-    Проекция ConcurrentBetaType для проверки изоляции.
+    The projection registered in the second registry.
     """
 
     id: int
@@ -66,7 +66,7 @@ class ConcurrentBetaType:
 @dataclass
 class FieldNode:
     """
-    Поле тестового дерева выбора.
+    One field in a test selection tree.
     """
 
     name: str
@@ -75,7 +75,7 @@ class FieldNode:
 
 def _info(field_name: str) -> SimpleNamespace:
     """
-    Собрать контекст выбора полей.
+    Build a resolver context for the selected fields.
     """
 
     return SimpleNamespace(
@@ -99,12 +99,12 @@ def _info(field_name: str) -> SimpleNamespace:
 
 def test_independent_registries_compile_concurrently() -> None:
     """
-    Проверить параллельную компиляцию изолированных реестров.
+    Compile independent registries concurrently without sharing bindings.
     """
 
     def compile_registry(index: int) -> tuple[type[object], tuple[str, ...]]:
         """
-        Скомпилировать привязки отдельного реестра.
+        Compile one registry's bindings in a worker thread.
         """
 
         local_registry = TypeRegistry()
@@ -132,7 +132,7 @@ def test_independent_registries_compile_concurrently() -> None:
 
 def test_shared_plan_cache_and_independent_facades_are_thread_safe() -> None:
     """
-    Проверить совместное использование кеша из разных потоков.
+    Share the plan cache across threads while keeping query objects independent.
     """
 
     alpha_registry = TypeRegistry()
@@ -157,7 +157,7 @@ def test_shared_plan_cache_and_independent_facades_are_thread_safe() -> None:
 
     def compile_statement(index: int) -> tuple[str, str, str]:
         """
-        Собрать SQL в рабочем потоке.
+        Build a statement in a worker thread.
         """
 
         model: type[ConcurrentAlpha] | type[ConcurrentBeta]

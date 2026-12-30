@@ -22,7 +22,7 @@ logger = get_logger(__name__)
 )
 class ValidationResult:
     """
-    Диагностика конкретного поля схемы.
+    A diagnostic for a specific schema field.
     """
 
     type_name: str
@@ -34,7 +34,7 @@ class ValidationResult:
 
 class SchemaValidator:
     """
-    Проверка соответствия схемы моделям при запуске.
+    Validate Strawberry projections against their SQLAlchemy models at startup.
     """
 
     def __init__(
@@ -42,7 +42,7 @@ class SchemaValidator:
         type_registry: TypeRegistry | None = None,
     ) -> None:
         """
-        Подготовить коллекции ошибок и предупреждений.
+        Initialize the collections of errors and warnings.
         """
 
         self.registry = type_registry or registry
@@ -56,7 +56,10 @@ class SchemaValidator:
         verbose: bool = True,
     ) -> bool:
         """
-        Проверить все типы и запретить позднюю регистрацию.
+        Validate registered types and freeze the registry on success.
+
+        Strict mode treats warnings as errors. Set raise_on_error=False to
+        return False on failure and inspect the collected errors.
         """
 
         self.errors = []
@@ -105,7 +108,7 @@ class SchemaValidator:
         verbose: bool = True,
     ) -> None:
         """
-        Проверить модель и поля одного типа.
+        Check the model and field mappings of a single type.
         """
 
         type_name = st_type.__name__
@@ -176,7 +179,7 @@ class SchemaValidator:
         verbose: bool = True,
     ) -> None:
         """
-        Проверить столбцы и связи поля.
+        Check the columns and relationships referenced by a field.
         """
 
         field_name = field_meta.name
@@ -279,7 +282,7 @@ class SchemaValidator:
         parent_relationships: set[str],
     ) -> None:
         """
-        Проверить скалярную проекцию связанной модели.
+        Validate a scalar projection from a related model.
         """
 
         logger.debug(
@@ -377,7 +380,7 @@ class SchemaValidator:
 
     def _format_errors(self) -> str:
         """
-        Собрать отчёт с рекомендациями.
+        Format the validation failures and suggested fixes.
         """
 
         lines = [
@@ -412,7 +415,9 @@ def validate_schema(
     type_registry: TypeRegistry | None = None,
 ) -> bool:
     """
-    Проверить привязки и заморозить корректный реестр.
+    Validate the registered mappings and freeze the registry on success.
+
+    Call this after registering all projections and before serving requests.
     """
 
     validator = SchemaValidator(type_registry=type_registry)

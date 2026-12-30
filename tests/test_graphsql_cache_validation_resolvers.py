@@ -21,7 +21,7 @@ from graphsql.validation import SchemaValidator, validate_schema
 
 class Base(DeclarativeBase):
     """
-    Основа тестовых моделей SQLAlchemy.
+    Base class for the SQLAlchemy test models.
     """
 
     pass
@@ -29,7 +29,7 @@ class Base(DeclarativeBase):
 
 class CacheValidationParent(Base):
     """
-    Модель CacheValidationParent для проверки привязок.
+    A parent model for testing registry bindings.
     """
 
     __tablename__ = "test_graphsql_cache_validation_parent"
@@ -43,7 +43,7 @@ class CacheValidationParent(Base):
 
 class CacheValidationChild(Base):
     """
-    Модель CacheValidationChild для проверки привязок.
+    A related child model for testing field validation.
     """
 
     __tablename__ = "test_graphsql_cache_validation_child"
@@ -60,7 +60,7 @@ class CacheValidationChild(Base):
 
 class AliasedColumnModel(Base):
     """
-    Модель AliasedColumnModel для проверки привязок.
+    A model whose Python attribute and database column have different names.
     """
 
     __tablename__ = "test_graphsql_aliased_column"
@@ -73,7 +73,7 @@ class AliasedColumnModel(Base):
 @strawberry.type
 class CacheValidationChildType:
     """
-    Проекция CacheValidationChildType для проверки привязок.
+    The registered child projection.
     """
 
     id: int
@@ -84,7 +84,7 @@ class CacheValidationChildType:
 @strawberry.type
 class CacheValidationParentType:
     """
-    Проекция CacheValidationParentType для проверки привязок.
+    A parent projection with a resolver that depends on a hidden column.
     """
 
     if TYPE_CHECKING:
@@ -104,7 +104,7 @@ class CacheValidationParentType:
     @depends_on("name")
     def display_name(self) -> str:
         """
-        Вернуть имя из скрытой зависимости.
+        Read the name loaded for this resolver.
         """
 
         return self._name
@@ -113,7 +113,7 @@ class CacheValidationParentType:
 @strawberry.type
 class IsolatedProjection:
     """
-    Проекция IsolatedProjection для проверки привязок.
+    A projection registered in a separate registry.
     """
 
     id: int
@@ -122,7 +122,7 @@ class IsolatedProjection:
 @strawberry.type
 class CompiledChildProjection:
     """
-    Проекция CompiledChildProjection для проверки привязок.
+    The target projection of a compiled relationship.
     """
 
     id: int
@@ -131,7 +131,7 @@ class CompiledChildProjection:
 @strawberry.type
 class CompiledParentProjection:
     """
-    Проекция CompiledParentProjection для проверки привязок.
+    A parent projection with an inferred relationship cardinality.
     """
 
     id: int
@@ -147,7 +147,7 @@ class CompiledParentProjection:
 @strawberry.type
 class ProjectionOne:
     """
-    Проекция ProjectionOne для проверки привязок.
+    The first of two projections registered for the same model.
     """
 
     id: int
@@ -156,7 +156,7 @@ class ProjectionOne:
 @strawberry.type
 class ProjectionTwo:
     """
-    Проекция ProjectionTwo для проверки привязок.
+    A second projection of the same model.
     """
 
     id: int
@@ -165,7 +165,7 @@ class ProjectionTwo:
 @strawberry.type
 class FrozenProjection:
     """
-    Проекция FrozenProjection для проверки привязок.
+    A projection registered before the registry is frozen.
     """
 
     id: int
@@ -174,7 +174,7 @@ class FrozenProjection:
 @strawberry.type
 class LateProjection:
     """
-    Проекция LateProjection для проверки привязок.
+    A projection used to test registration after a freeze.
     """
 
     id: int
@@ -183,7 +183,7 @@ class LateProjection:
 @strawberry.type
 class WrongChildProjection:
     """
-    Проекция WrongChildProjection для проверки привязок.
+    A projection bound to the wrong relationship target.
     """
 
     id: int
@@ -192,7 +192,7 @@ class WrongChildProjection:
 @strawberry.type
 class MismatchedParentProjection:
     """
-    Проекция MismatchedParentProjection для проверки привязок.
+    A parent projection with an incompatible child type.
     """
 
     id: int
@@ -209,7 +209,7 @@ class MismatchedParentProjection:
 @strawberry.type
 class ValidProjection:
     """
-    Проекция ValidProjection для проверки привязок.
+    A projection that passes schema validation.
     """
 
     id: int
@@ -219,7 +219,7 @@ class ValidProjection:
 @strawberry.type
 class DependencyProjection:
     """
-    Проекция DependencyProjection для проверки привязок.
+    A projection with explicitly declared resolver dependencies.
     """
 
     id: int
@@ -229,7 +229,7 @@ class DependencyProjection:
 @strawberry.type
 class InvalidFlattenProjection:
     """
-    Проекция InvalidFlattenProjection для проверки привязок.
+    A projection that attempts to flatten a collection.
     """
 
     id: int
@@ -246,7 +246,7 @@ class InvalidFlattenProjection:
 @strawberry.type
 class AliasedColumnProjection:
     """
-    Проекция AliasedColumnProjection для проверки привязок.
+    A projection using the database column name as an alias.
     """
 
     id: int
@@ -255,7 +255,7 @@ class AliasedColumnProjection:
 
 def test_validator_checks_columns_and_dependencies() -> None:
     """
-    Проверить диагностику зависимостей и связей.
+    Validate column mappings, relationships and resolver dependencies.
     """
 
     validator = SchemaValidator()
@@ -334,12 +334,12 @@ def test_schema_validator_validate_handles_missing_model_and_raise_flag(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Проверить мягкую проверку отсутствующей модели.
+    Check how validation reports a missing model when exceptions are disabled.
     """
 
     class UnknownType:
         """
-        Тестовый объект UnknownType для проверки привязок.
+        A type with no registered model.
         """
 
         pass
@@ -359,7 +359,7 @@ def test_schema_validator_validate_can_raise_configuration_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Проверить исключение при ошибке конфигурации.
+    Check that a validation failure can raise ConfigurationError.
     """
 
     def fail_validate(
@@ -367,7 +367,7 @@ def test_schema_validator_validate_can_raise_configuration_error(
         **_kwargs: object,
     ) -> None:
         """
-        Воспроизвести ошибку проверки схемы.
+        Simulate a schema validation failure.
         """
 
         raise ConfigurationError("boom")
@@ -384,7 +384,7 @@ def test_schema_validator_validate_can_raise_configuration_error(
 
 def test_type_registry_instances_are_isolated() -> None:
     """
-    Проверить изоляцию реестров.
+    Keep registrations isolated across separate registries.
     """
 
     first = TypeRegistry()
@@ -402,7 +402,7 @@ def test_type_registry_instances_are_isolated() -> None:
 
 def test_auto_resolve_can_target_explicit_registry() -> None:
     """
-    Проверить регистрацию в выбранном реестре.
+    Register an automatically resolved type in the specified registry.
     """
 
     local_registry = TypeRegistry()
@@ -414,7 +414,7 @@ def test_auto_resolve_can_target_explicit_registry() -> None:
     @strawberry.type
     class ExplicitRegistryProjection:
         """
-        Проекция ExplicitRegistryProjection для проверки привязок.
+        A projection that uses a caller-supplied registry.
         """
 
         id: int
@@ -426,7 +426,7 @@ def test_auto_resolve_can_target_explicit_registry() -> None:
 
 def test_registry_compiles_path_target_and_inferred_cardinality() -> None:
     """
-    Проверить тип связи и её множественность.
+    Check the compiled target type and inferred relationship cardinality.
     """
 
     local_registry = TypeRegistry()
@@ -454,7 +454,7 @@ def test_registry_compiles_path_target_and_inferred_cardinality() -> None:
 
 def test_registry_preserves_all_strawberry_projections_for_one_model() -> None:
     """
-    Проверить несколько проекций одной модели.
+    Retain all registered projections of a single model.
     """
 
     local_registry = TypeRegistry()
@@ -481,7 +481,7 @@ def test_registry_preserves_all_strawberry_projections_for_one_model() -> None:
 
 def test_registry_freeze_prevents_late_registration() -> None:
     """
-    Проверить запрет регистрации после заморозки.
+    Reject a new registration after the registry is frozen.
     """
 
     local_registry = TypeRegistry()
@@ -502,7 +502,7 @@ def test_registry_freeze_prevents_late_registration() -> None:
 
 def test_registry_compile_rejects_relationship_target_model_mismatch() -> None:
     """
-    Проверить отказ при несовпадении целевой модели.
+    Reject a relationship whose model disagrees with the target projection.
     """
 
     local_registry = TypeRegistry()
@@ -522,7 +522,7 @@ def test_registry_compile_rejects_relationship_target_model_mismatch() -> None:
 
 def test_schema_validator_freezes_valid_explicit_registry() -> None:
     """
-    Проверить заморозку корректной схемы.
+    Freeze a valid registry supplied to the schema validator.
     """
 
     local_registry = TypeRegistry()
@@ -540,7 +540,7 @@ def test_schema_validator_freezes_valid_explicit_registry() -> None:
 
 def test_registry_compile_validates_all_dependency_kinds() -> None:
     """
-    Проверить проверку всех видов зависимостей.
+    Check direct, related and ancestor dependencies during compilation.
     """
 
     local_registry = TypeRegistry()
@@ -576,7 +576,7 @@ def test_registry_compile_validates_all_dependency_kinds() -> None:
 
 def test_registry_compile_rejects_flatten_on_collection_relationship() -> None:
     """
-    Проверить отказ от скалярной проекции списка.
+    Reject scalar projections through a collection relationship.
     """
 
     local_registry = TypeRegistry()
@@ -593,7 +593,7 @@ def test_registry_compile_rejects_flatten_on_collection_relationship() -> None:
 
 def test_registry_resolves_column_name_to_mapped_attribute() -> None:
     """
-    Проверить сопоставление имени столбца с атрибутом.
+    Resolve a database column name to its Python attribute.
     """
 
     local_registry = TypeRegistry()
@@ -609,7 +609,7 @@ def test_registry_resolves_column_name_to_mapped_attribute() -> None:
 
 def test_unfinished_noop_options_are_removed_from_api() -> None:
     """
-    Проверить отказ от неподдерживаемых параметров.
+    Reject obsolete options that have no implementation.
     """
 
     assert not hasattr(graphsql, "depends_on_columns")
@@ -628,17 +628,17 @@ def test_registry_lru_preserves_hash_collisions_and_unhashable_identity() -> (
     None
 ):
     """
-    Проверить коллизии ключей и нехешируемые объекты.
+    Distinguish colliding keys and track unhashable keys by identity.
     """
 
     class CollidingKey:
         """
-        Тестовый объект CollidingKey для проверки привязок.
+        A key with a deliberately shared hash value.
         """
 
         def __hash__(self) -> int:
             """
-            Вернуть общий хеш для воспроизведения коллизии.
+            Return a fixed hash to force a collision.
             """
 
             return 1
@@ -664,12 +664,12 @@ def test_registry_cached_reads_do_not_use_contains_then_get(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Проверить атомарное чтение кеша.
+    Avoid separate membership and retrieval operations on the cache.
     """
 
     class ClearOnContainsCache(_LRUCache):
         """
-        Модель ClearOnContainsCache для проверки привязок.
+        A cache that clears itself during membership checks.
         """
 
         contains_calls = 0
@@ -679,7 +679,7 @@ def test_registry_cached_reads_do_not_use_contains_then_get(
             key: object,
         ) -> bool:
             """
-            Сымитировать очистку во время проверки ключа.
+            Simulate eviction between a membership check and a lookup.
             """
 
             self.contains_calls += 1

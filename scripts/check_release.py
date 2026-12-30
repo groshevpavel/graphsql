@@ -1,4 +1,4 @@
-"""Проверка содержимого архивов и выбор индекса публикации."""
+"""Verify release archives and select the target package index."""
 
 import re
 import tarfile
@@ -20,7 +20,7 @@ def target(
     tag: str | None,
 ) -> Target:
     """
-    Выбрать индекс только при точном совпадении нового тега и версии.
+    Choose an index only when the release tag matches the package version.
     """
 
     if tag is None:
@@ -37,7 +37,7 @@ def check_metadata(
     version: str,
 ) -> None:
     """
-    Проверить имя, версию, лицензию и публичные ссылки пакета.
+    Check the package name, version, license and repository URL.
     """
 
     meta = BytesParser().parsebytes(
@@ -63,7 +63,7 @@ def check_metadata(
 
 def verify(version: str) -> None:
     """
-    Сверить упакованные файлы с исходниками и разрешённым составом.
+    Check the archive file lists and compare each file with its source.
     """
 
     root = Path("dist")

@@ -1,4 +1,4 @@
-"""Проверка внутренних ссылок и якорей собранного сайта."""
+"""Check internal links and anchors in the built documentation."""
 
 from html.parser import HTMLParser
 from os.path import normpath
@@ -8,12 +8,12 @@ from urllib.parse import unquote, urlsplit
 
 class Links(HTMLParser):
     """
-    Индекс ссылок и идентификаторов одной страницы.
+    Collect links and anchor targets from one HTML page.
     """
 
     def __init__(self) -> None:
         """
-        Подготовить коллекции ссылок и якорей.
+        Initialize the link list and the set of anchor targets.
         """
 
         super().__init__()
@@ -26,7 +26,7 @@ class Links(HTMLParser):
         attrs: list[tuple[str, str | None]],
     ) -> None:
         """
-        Учесть ресурсы, навигацию и якоря документа.
+        Collect resource URLs, navigation links and anchor IDs from a tag.
         """
 
         for name, value in attrs:
@@ -40,7 +40,7 @@ class Links(HTMLParser):
 
 def main() -> None:
     """
-    Проверить все локальные переходы относительно пути GitHub Pages.
+    Resolve local links relative to the project's GitHub Pages URL.
     """
 
     root = Path("site").resolve()

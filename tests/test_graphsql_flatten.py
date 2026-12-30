@@ -12,7 +12,7 @@ from graphsql.validation import SchemaValidator
 
 class Base(DeclarativeBase):
     """
-    Основа тестовых моделей SQLAlchemy.
+    Base class for the SQLAlchemy test models.
     """
 
     pass
@@ -20,7 +20,7 @@ class Base(DeclarativeBase):
 
 class Parent(Base):
     """
-    Модель Parent для проверки выборки.
+    A parent model with a scalar relationship.
     """
 
     __tablename__ = "test_parent"
@@ -34,7 +34,7 @@ class Parent(Base):
 
 class Child(Base):
     """
-    Модель Child для проверки выборки.
+    A related model that supplies the projected value.
     """
 
     __tablename__ = "test_child"
@@ -47,13 +47,13 @@ class Child(Base):
 
 def test_compiled_flatten_resolves_related_model_from_relationship() -> None:
     """
-    Проверить поиск модели по связи.
+    Resolve the target of a scalar projection from the ORM relationship.
     """
 
     @strawberry.type
     class ParentProjection:
         """
-        Проекция ParentProjection для проверки выборки.
+        A projection that exposes a related column as a scalar.
         """
 
         id: int
@@ -82,7 +82,7 @@ def test_compiled_flatten_resolves_related_model_from_relationship() -> None:
 
 def test_validate_flatten_field_without_registered_related_type() -> None:
     """
-    Проверить проекцию без регистрации связанного типа.
+    Validate a flattened column without registering a separate related type.
     """
 
     validator = SchemaValidator()

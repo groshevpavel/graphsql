@@ -28,5 +28,6 @@ the four integration tests are skipped.
 Include the failing case, expected response and query count, supported
 versions, and the checks you ran. Keep examples reproducible without
 external services. Use explicit imports, typed signatures, 80-column
-Python files, Russian multiline docstrings and English user documentation.
+Python files and multiline docstrings. Write all documentation and docstrings
+in English, including those in examples, tests and maintenance scripts.
 Update the changelog for user-visible changes.

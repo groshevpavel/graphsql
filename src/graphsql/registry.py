@@ -36,7 +36,7 @@ T = TypeVar("T")
 
 class _LRUCache(MutableMapping[Any, Any]):
     """
-    Кеш с поддержкой нехешируемых ключей.
+    A bounded cache that also accepts unhashable keys.
     """
 
     def __init__(
@@ -44,7 +44,7 @@ class _LRUCache(MutableMapping[Any, Any]):
         maxsize: int = 128,
     ) -> None:
         """
-        Задать максимальное число записей.
+        Set the maximum number of entries.
         """
 
         self._maxsize = maxsize
@@ -56,7 +56,7 @@ class _LRUCache(MutableMapping[Any, Any]):
     @staticmethod
     def _cache_key(key: Any) -> tuple[int, Any]:
         """
-        Выбрать ключ по значению или идентичности объекта.
+        Choose a cache key based on the value or the object's identity.
         """
 
         try:
@@ -71,7 +71,7 @@ class _LRUCache(MutableMapping[Any, Any]):
         key: Any,
     ) -> Any:
         """
-        Прочитать запись и обновить порядок доступа.
+        Retrieve an entry and update its access order.
         """
 
         cache_key = self._cache_key(key=key)
@@ -89,7 +89,7 @@ class _LRUCache(MutableMapping[Any, Any]):
         value: Any,
     ) -> None:
         """
-        Сохранить запись с контролем вместимости.
+        Store an entry and enforce the capacity limit.
         """
 
         cache_key = self._cache_key(key=key)
@@ -104,7 +104,7 @@ class _LRUCache(MutableMapping[Any, Any]):
         key: Any,
     ) -> None:
         """
-        Удалить запись по ключу.
+        Remove the entry for a key.
         """
 
         cache_key = self._cache_key(key=key)
@@ -116,7 +116,7 @@ class _LRUCache(MutableMapping[Any, Any]):
 
     def __iter__(self) -> Iterator[Any]:
         """
-        Перебрать снимок исходных ключей.
+        Iterate over a snapshot of the original keys.
         """
 
         with self._lock:
@@ -129,7 +129,7 @@ class _LRUCache(MutableMapping[Any, Any]):
 
     def __len__(self) -> int:
         """
-        Получить число записей.
+        Return the number of entries.
         """
 
         with self._lock:
@@ -137,7 +137,7 @@ class _LRUCache(MutableMapping[Any, Any]):
 
     def clear(self) -> None:
         """
-        Очистить кеш.
+        Remove all cached entries.
         """
 
         with self._lock:
@@ -148,7 +148,7 @@ class _LRUCache(MutableMapping[Any, Any]):
         key: Any,
     ) -> bool:
         """
-        Проверить наличие ключа.
+        Check whether the cache contains the key.
         """
 
         with self._lock:
@@ -162,12 +162,15 @@ _marker_cache = _LRUCache(maxsize=512)
 
 class TypeRegistry:
     """
-    Реестр соответствий типов Strawberry и моделей SQLAlchemy.
+    A registry of Strawberry projections and their SQLAlchemy model bindings.
+
+    Register types during schema setup. After validation, the registry is frozen
+    so queries can share the compiled bindings.
     """
 
     def __init__(self) -> None:
         """
-        Создать независимый изменяемый реестр.
+        Create an independent registry that accepts new mappings.
         """
 
         self._types: dict[type[Any], tuple[FieldMetadata, ...]] = {}
@@ -183,7 +186,7 @@ class TypeRegistry:
     @property
     def revision(self) -> int:
         """
-        Получить номер редакции привязок.
+        Return the current revision of the registered mappings.
         """
 
         return self._revision
@@ -191,7 +194,7 @@ class TypeRegistry:
     @property
     def is_frozen(self) -> bool:
         """
-        Проверить запрет на изменение реестра.
+        Return whether the registry is closed to further registration.
         """
 
         return self._is_frozen
@@ -203,7 +206,7 @@ class TypeRegistry:
         manual_fields: Set[str] | None = None,
     ) -> tuple[FieldMetadata, ...]:
         """
-        Зарегистрировать тип и разобрать аннотации.
+        Register a projection and inspect its annotated fields.
         """
 
         with self._lock:
@@ -250,7 +253,7 @@ class TypeRegistry:
         metadata: tuple[FieldMetadata, ...],
     ) -> None:
         """
-        Заменить поля и сбросить скомпилированные привязки.
+        Replace field metadata and invalidate the compiled bindings.
         """
 
         with self._lock:
@@ -270,21 +273,21 @@ class TypeRegistry:
         strawberry_type: type[T],
     ) -> tuple[FieldMetadata, ...]:
         """
-        Получить метаданные полей типа.
+        Return the field metadata for a registered Strawberry type.
         """
 
         return self._types.get(strawberry_type, ())
 
     def get_registered_types(self) -> tuple[type[Any], ...]:
         """
-        Перечислить зарегистрированные типы.
+        List the registered Strawberry types.
         """
 
         return tuple(self._types)
 
     def get_sqlalchemy_models(self) -> tuple[type[Any], ...]:
         """
-        Получить соответствия типов моделям.
+        Return the SQLAlchemy models registered for the Strawberry types.
         """
 
         return tuple(self._sqlalchemy_map.values())
@@ -294,7 +297,7 @@ class TypeRegistry:
         strawberry_type: type[T],
     ) -> type[Any] | None:
         """
-        Найти модель по типу ответа.
+        Look up the SQLAlchemy model for a Strawberry projection.
         """
 
         return self._sqlalchemy_map.get(strawberry_type)
@@ -304,7 +307,8 @@ class TypeRegistry:
         sqlalchemy_model: type[Any],
     ) -> type[Any] | None:
         """
-        Выбрать единственный тип ответа для модели.
+        Return the model's only registered projection, or None if there is no
+        unique match.
         """
 
         projections = self._reverse_map.get(sqlalchemy_model, ())
@@ -316,7 +320,7 @@ class TypeRegistry:
         sqlalchemy_model: type[Any],
     ) -> tuple[type[Any], ...]:
         """
-        Перечислить все проекции модели.
+        List all Strawberry projections registered for a model.
         """
 
         return self._reverse_map.get(sqlalchemy_model, ())
@@ -326,7 +330,7 @@ class TypeRegistry:
         strawberry_type: type[Any],
     ) -> TypeBinding:
         """
-        Получить готовую привязку типа.
+        Return the compiled binding for a Strawberry type.
         """
 
         if not self._bindings:
@@ -341,7 +345,7 @@ class TypeRegistry:
 
     def compile(self) -> tuple[TypeBinding, ...]:
         """
-        Проверить и скомпилировать все привязки.
+        Validate and compile all registered type mappings.
         """
 
         with self._lock:
@@ -378,7 +382,7 @@ class TypeRegistry:
 
     def freeze(self) -> tuple[TypeBinding, ...]:
         """
-        Запретить изменение проверенной схемы.
+        Compile the bindings and prevent further changes to the registry.
         """
 
         with self._lock:
@@ -388,7 +392,7 @@ class TypeRegistry:
 
     def clear(self) -> None:
         """
-        Сбросить зарегистрированные типы и кеши.
+        Clear registered types and their cached mappings.
         """
 
         with self._lock:
@@ -404,7 +408,7 @@ class TypeRegistry:
 
     def _invalidate_compilation(self) -> None:
         """
-        Отметить изменение реестра.
+        Advance the registry revision and discard compiled bindings.
         """
 
         self._bindings.clear()
@@ -417,7 +421,7 @@ class TypeRegistry:
         column_name: str,
     ) -> Any | None:
         """
-        Найти атрибут по ключу модели или столбцу таблицы.
+        Resolve a model attribute key or database column name.
         """
 
         if column_name in mapper.column_attrs:
@@ -440,7 +444,7 @@ class TypeRegistry:
         errors: list[str],
     ) -> TypeBinding | None:
         """
-        Проверить поля и собрать привязки одного типа.
+        Validate the fields and assemble the bindings of one type.
         """
 
         try:
@@ -576,7 +580,7 @@ class TypeRegistry:
         errors: list[str],
     ) -> None:
         """
-        Проверить столбцы резолвера и связи родителя.
+        Check resolver dependencies against model columns and ancestor mappings.
         """
 
         for dependency in field_meta.depends_on:
@@ -624,7 +628,7 @@ class TypeRegistry:
         cls: type[Any],
     ) -> dict[str, Any]:
         """
-        Прочитать типы аннотаций через кеш.
+        Read type hints through the registry's annotation cache.
         """
 
         try:
@@ -651,7 +655,7 @@ class TypeRegistry:
         manual_fields: Set[str],
     ) -> list[FieldMetadata]:
         """
-        Разобрать обычные поля и методы резолверов.
+        Inspect annotated fields and resolver methods on a Strawberry type.
         """
 
         fields: list[FieldMetadata] = []
@@ -684,7 +688,7 @@ class TypeRegistry:
         strawberry_type: type[Any],
     ) -> dict[str, Any]:
         """
-        Объединить аннотации с учётом наследования.
+        Combine type annotations across the inheritance hierarchy.
         """
 
         hints: dict[str, Any] = {}
@@ -709,7 +713,7 @@ class TypeRegistry:
         annotation: Any,
     ) -> tuple[Any, tuple[Any, ...]]:
         """
-        Выделить тип и маркеры аннотации.
+        Extract the underlying type and markers from an annotation.
         """
 
         try:
@@ -742,7 +746,7 @@ class TypeRegistry:
         annotation: Any,
     ) -> tuple[bool, Any]:
         """
-        Определить множественность и тип элемента.
+        Identify the element type and whether the field is a collection.
         """
 
         origin = get_origin(annotation)
@@ -769,7 +773,7 @@ class TypeRegistry:
         is_manual: bool = False,
     ) -> FieldMetadata:
         """
-        Собрать описание поля с учётом маркеров.
+        Build field metadata from the annotation and its markers.
         """
 
         base_type, markers = self._extract_markers(annotation=annotation)
@@ -856,7 +860,7 @@ class TypeRegistry:
         attr_name: str,
     ) -> tuple[str | None, str | None, str | None]:
         """
-        Найти неявную связь по типу значения.
+        Infer a relationship from the annotated value type.
         """
 
         if inner_type in self._sqlalchemy_map:

@@ -10,7 +10,7 @@ from quickstart import run
 
 async def capture() -> str:
     """
-    Снять SQL и результат восьми комбинаций полей.
+    Record SQL and response data for all eight field selections.
     """
 
     records = []

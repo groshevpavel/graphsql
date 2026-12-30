@@ -33,7 +33,7 @@ from graphsql import (
 
 class Base(DeclarativeBase):
     """
-    Основа тестовых моделей SQLAlchemy.
+    Base class for the SQLAlchemy test models.
     """
 
     pass
@@ -41,7 +41,7 @@ class Base(DeclarativeBase):
 
 class MapperParent(Base):
     """
-    Модель MapperParent для проверки результата.
+    A root model for testing result conversion.
     """
 
     __tablename__ = "test_graphsql_mapper_parent"
@@ -53,7 +53,7 @@ class MapperParent(Base):
 
 class MapperChild(Base):
     """
-    Модель MapperChild для проверки результата.
+    A child model with a reference back to its parent.
     """
 
     __tablename__ = "test_graphsql_mapper_child"
@@ -72,7 +72,7 @@ class MapperChild(Base):
 
 class MapperDetail(Base):
     """
-    Модель MapperDetail для проверки результата.
+    A related detail model for nested scalar projections.
     """
 
     __tablename__ = "test_graphsql_mapper_detail"
@@ -87,7 +87,7 @@ class MapperDetail(Base):
 
 class MapperAliased(Base):
     """
-    Модель MapperAliased для проверки результата.
+    A model whose mapped attribute differs from its column name.
     """
 
     __tablename__ = "test_graphsql_mapper_aliased"
@@ -106,7 +106,7 @@ mapper_registry = TypeRegistry()
 @strawberry.type
 class MapperParentSummary:
     """
-    Проекция MapperParentSummary для проверки результата.
+    A compact projection of the parent reached through a child.
     """
 
     id: int
@@ -119,7 +119,7 @@ class MapperParentSummary:
 @strawberry.type
 class MapperChildType:
     """
-    Проекция MapperChildType для проверки результата.
+    A child projection that reads a value from its parent.
     """
 
     if TYPE_CHECKING:
@@ -146,7 +146,7 @@ class MapperChildType:
     @depends_on_parent(MapperParent.name)
     def root_name(self) -> str:
         """
-        Прочитать имя корневого объекта.
+        Read the root object's name from its loaded dependency.
         """
 
         return self._MapperParent_name
@@ -159,7 +159,7 @@ class MapperChildType:
 @strawberry.type
 class AlternativeChildProjection:
     """
-    Проекция AlternativeChildProjection для проверки результата.
+    An alternative projection of the same child model.
     """
 
     value: str
@@ -172,7 +172,7 @@ class AlternativeChildProjection:
 @strawberry.type
 class MapperParentType:
     """
-    Проекция MapperParentType для проверки результата.
+    A root projection with children and computed fields.
     """
 
     if TYPE_CHECKING:
@@ -191,7 +191,7 @@ class MapperParentType:
     @depends_on("children.value")
     def child_values(self) -> str:
         """
-        Собрать значения дочерних записей.
+        Join the values loaded for all children.
         """
 
         return ",".join(self._children_value)
@@ -199,7 +199,7 @@ class MapperParentType:
     @strawberry.field
     def projected_flag(self) -> bool | None:
         """
-        Прочитать дополнительную проекцию.
+        Read the flag supplied by an extra SQL projection.
         """
 
         return getattr(self, "_projected_flag", None)
@@ -212,7 +212,7 @@ class MapperParentType:
 @strawberry.type
 class MapperAliasedType:
     """
-    Проекция MapperAliasedType для проверки результата.
+    A projection bound to an aliased column.
     """
 
     id: int
@@ -222,7 +222,7 @@ class MapperAliasedType:
 @dataclass
 class FieldNode:
     """
-    Поле тестового дерева выбора.
+    One field in a test selection tree.
     """
 
     name: str
@@ -232,7 +232,7 @@ class FieldNode:
 
 def _info(*fields: FieldNode) -> Info:
     """
-    Собрать контекст выбора полей.
+    Build a resolver context for the selected fields.
     """
 
     return cast(
@@ -255,7 +255,7 @@ def _info(*fields: FieldNode) -> Info:
 @pytest.fixture
 def session() -> Iterator[Session]:
     """
-    Создать сессию для проверки выборки.
+    Create a session with the rows needed by the test.
     """
 
     engine = create_engine(url="sqlite+pysqlite:///:memory:")
@@ -296,7 +296,7 @@ def session() -> Iterator[Session]:
 
 class AsyncSessionAdapter:
     """
-    Тестовый объект AsyncSessionAdapter для проверки результата.
+    Expose asynchronous execution over the mapper test session.
     """
 
     def __init__(
@@ -304,7 +304,7 @@ class AsyncSessionAdapter:
         session: Session,
     ) -> None:
         """
-        Подготовить состояние тестового объекта.
+        Initialize the test object's state.
         """
 
         self.session = session
@@ -314,7 +314,7 @@ class AsyncSessionAdapter:
         statement: Any,
     ) -> Any:
         """
-        Выполнить запрос через тестовую сессию.
+        Execute the statement through the test session.
         """
 
         return self.session.execute(statement)
@@ -324,7 +324,7 @@ async def test_path_mapper_uses_declared_projection_and_stops_at_selected_cycle(
     session: Session,
 ) -> None:
     """
-    Проверить выбор проекции и остановку на цикле.
+    Use the declared projection and stop at the end of the selected cycle.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -369,7 +369,7 @@ async def test_path_mapper_converts_database_column_alias(
     session: Session,
 ) -> None:
     """
-    Проверить преобразование переименованного столбца.
+    Map an aliased database column to the selected field.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -392,7 +392,7 @@ async def test_hidden_relationship_dependency(
     session: Session,
 ) -> None:
     """
-    Проверить зависимость от скрытой связи.
+    Load a related value needed only by a resolver.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -415,7 +415,7 @@ async def test_path_mapper_merges_relationship_selections_from_graphql_aliases(
     session: Session,
 ) -> None:
     """
-    Проверить объединение полей под разными псевдонимами.
+    Combine selections from aliases of the same relationship.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -456,7 +456,7 @@ async def test_nested_flatten_maps_from_path_loader_without_expanding_roots(
     session: Session,
 ) -> None:
     """
-    Проверить вложенную проекцию без дублей корня.
+    Map a nested scalar projection without duplicating root objects.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -495,7 +495,7 @@ async def test_projected_rows_use_one_pass(
     session: Session,
 ) -> None:
     """
-    Проверить чтение проекций за один проход.
+    Consume rows with extra projections in a single pass.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -520,12 +520,12 @@ async def test_projected_rows_use_one_pass(
 
     class Row:
         """
-        Тестовый объект Row для проверки результата.
+        A result row with an extra projected column.
         """
 
         def __init__(self) -> None:
             """
-            Подготовить состояние тестового объекта.
+            Initialize the test object's state.
             """
 
             self._mapping = {"__graphsql_extra__projected_flag": True}
@@ -535,7 +535,7 @@ async def test_projected_rows_use_one_pass(
             index: int,
         ) -> MapperParent:
             """
-            Вернуть значение по индексу.
+            Return the value at the requested index.
             """
 
             if index != 0 or parent is None:
@@ -544,19 +544,19 @@ async def test_projected_rows_use_one_pass(
 
     class StreamingResult:
         """
-        Тестовый объект StreamingResult для проверки результата.
+        A result that supports iteration and rejects eager materialization.
         """
 
         def __iter__(self) -> Iterator[Row]:
             """
-            Перебрать строки результата.
+            Yield the rows of the test result.
             """
 
             yield Row()
 
         def all(self) -> list[Any]:
             """
-            Прервать тест при попытке загрузить весь результат.
+            Fail if the mapper attempts to materialize the entire result.
             """
 
             raise AssertionError(
@@ -565,7 +565,7 @@ async def test_projected_rows_use_one_pass(
 
     class StreamingSession:
         """
-        Тестовый объект StreamingSession для проверки результата.
+        A session that returns a streaming test result.
         """
 
         async def execute(
@@ -573,7 +573,7 @@ async def test_projected_rows_use_one_pass(
             _statement: Any,
         ) -> StreamingResult:
             """
-            Выполнить запрос через тестовую сессию.
+            Execute the statement through the test session.
             """
 
             return StreamingResult()
@@ -586,7 +586,7 @@ async def test_projected_rows_use_one_pass(
 
 def test_compiled_result_mapper_is_public() -> None:
     """
-    Проверить доступность преобразователя из пакета.
+    Verify that clients can import the compiled result mapper.
     """
 
     assert CompiledResultMapper.__name__ == "CompiledResultMapper"
@@ -597,7 +597,7 @@ def test_compiled_result_mapper_fails_when_orm_inspection_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Проверить обработку ошибки инспекции модели.
+    Report conversion failures when ORM inspection fails.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -627,7 +627,7 @@ def test_compiled_result_mapper_fails_when_orm_inspection_fails(
 
 def test_mapper_rejects_parent_outside_query_path() -> None:
     """
-    Проверить отказ при отсутствии родителя в пути.
+    Reject a dependency on an ancestor outside the selected path.
     """
 
     with pytest.raises(ConversionError, match="depends on parent MapperParent"):
@@ -647,7 +647,7 @@ async def test_graphsql_stream_maps_bounded_partitions(
     session: Session,
 ) -> None:
     """
-    Проверить ограничение размера порций потока.
+    Convert a stream in bounded partitions.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -666,7 +666,7 @@ async def test_graphsql_stream_maps_bounded_partitions(
 
     class ScalarResult:
         """
-        Тестовый объект ScalarResult для проверки результата.
+        An asynchronous iterator over batches of ORM objects.
         """
 
         async def partitions(
@@ -674,7 +674,7 @@ async def test_graphsql_stream_maps_bounded_partitions(
             size: int,
         ) -> AsyncIterator[list[MapperParent]]:
             """
-            Разбить результат на порции.
+            Yield the result in batches of the requested size.
             """
 
             assert size == 1
@@ -682,21 +682,21 @@ async def test_graphsql_stream_maps_bounded_partitions(
 
     class StreamResult:
         """
-        Тестовый объект StreamResult для проверки результата.
+        A streaming result that exposes a scalar iterator.
         """
 
         closed = False
 
         def scalars(self) -> ScalarResult:
             """
-            Перейти к объектам результата.
+            Return the scalar view of the result.
             """
 
             return ScalarResult()
 
         async def close(self) -> None:
             """
-            Отметить закрытие курсора.
+            Record that the cursor was closed.
             """
 
             self.closed = True
@@ -705,7 +705,7 @@ async def test_graphsql_stream_maps_bounded_partitions(
 
     class StreamingSession:
         """
-        Тестовый объект StreamingSession для проверки результата.
+        A session that returns a streaming test result.
         """
 
         async def stream(
@@ -713,7 +713,7 @@ async def test_graphsql_stream_maps_bounded_partitions(
             statement: Any,
         ) -> StreamResult:
             """
-            Вернуть поток тестовых данных.
+            Return the test result stream.
             """
 
             assert statement.get_execution_options()["yield_per"] == 1
@@ -735,7 +735,7 @@ async def test_graphsql_stream_closes_cursor_when_consumer_stops_early(
     session: Session,
 ) -> None:
     """
-    Проверить закрытие курсора при раннем выходе.
+    Close the cursor when the consumer stops before exhausting the stream.
     """
 
     graph_sql = GraphSQL.from_info(
@@ -754,7 +754,7 @@ async def test_graphsql_stream_closes_cursor_when_consumer_stops_early(
 
     class ScalarResult:
         """
-        Тестовый объект ScalarResult для проверки результата.
+        An asynchronous iterator over batches of ORM objects.
         """
 
         async def partitions(
@@ -762,7 +762,7 @@ async def test_graphsql_stream_closes_cursor_when_consumer_stops_early(
             _size: int,
         ) -> AsyncIterator[list[MapperParent]]:
             """
-            Разбить результат на порции.
+            Yield the result in batches of the requested size.
             """
 
             yield [parent]
@@ -770,21 +770,21 @@ async def test_graphsql_stream_closes_cursor_when_consumer_stops_early(
 
     class StreamResult:
         """
-        Тестовый объект StreamResult для проверки результата.
+        A streaming result that exposes a scalar iterator.
         """
 
         closed = False
 
         def scalars(self) -> ScalarResult:
             """
-            Перейти к объектам результата.
+            Return the scalar view of the result.
             """
 
             return ScalarResult()
 
         async def close(self) -> None:
             """
-            Отметить закрытие курсора.
+            Record that the cursor was closed.
             """
 
             self.closed = True
@@ -793,7 +793,7 @@ async def test_graphsql_stream_closes_cursor_when_consumer_stops_early(
 
     class StreamingSession:
         """
-        Тестовый объект StreamingSession для проверки результата.
+        A session that returns a streaming test result.
         """
 
         async def stream(
@@ -801,7 +801,7 @@ async def test_graphsql_stream_closes_cursor_when_consumer_stops_early(
             _statement: Any,
         ) -> StreamResult:
             """
-            Вернуть поток тестовых данных.
+            Return the test result stream.
             """
 
             return stream_result

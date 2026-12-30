@@ -33,7 +33,7 @@ T = TypeVar("T")
 )
 class _ManualFieldInfo:
     """
-    Зависимости пользовательского резолвера.
+    Column and ancestor dependencies of a custom resolver.
     """
 
     depends_on: tuple[str, ...] = ()
@@ -42,7 +42,7 @@ class _ManualFieldInfo:
 
 def _create_resolver(metadata: FieldMetadata) -> Callable[..., Any]:
     """
-    Создать резолвер для уже загруженного значения.
+    Create a resolver that reads an already loaded field value.
     """
 
     def resolver(
@@ -50,7 +50,7 @@ def _create_resolver(metadata: FieldMetadata) -> Callable[..., Any]:
         _info: Info[Any, Any],
     ) -> Any:
         """
-        Вернуть загруженное значение поля.
+        Return the loaded field value.
         """
 
         value = getattr(self, metadata.name, None)
@@ -66,13 +66,17 @@ def _create_resolver(metadata: FieldMetadata) -> Callable[..., Any]:
 
 def depends_on(*columns: str) -> Callable[[F], F]:
     """
-    Объявить столбцы, необходимые резолверу.
+    Declare the columns that a field resolver needs.
+
+    Use a column name for a local value or a dotted path such as "author.name"
+    for a related value. GraphSQL loads these dependencies when the client
+    selects the field.
     """
 
     def decorator(func: F) -> F:
         # Store dependencies as function attributes
         """
-        Сохранить зависимости на функции.
+        Attach the column dependencies to the resolver function.
         """
 
         func._depends_on = columns  # type: ignore[attr-defined]
@@ -87,7 +91,7 @@ def depends_on(*columns: str) -> Callable[[F], F]:
 
 def _extract_column_owner(column: Any) -> tuple[type[Any] | None, str | None]:
     """
-    Определить модель и ключ атрибута.
+    Identify the model and attribute key of a mapped column.
     """
 
     if not isinstance(column, InstrumentedAttribute):
@@ -108,7 +112,7 @@ def _normalize_parent_dependencies(
     alias: str | None = None,
 ) -> ParentDependency:
     """
-    Проверить принадлежность зависимостей одной модели.
+    Check that all ancestor columns belong to the same model.
     """
 
     if not columns:
@@ -170,7 +174,10 @@ def depends_on_parent(
     alias: str | None = None,
 ) -> Callable[[F], F]:
     """
-    Указать столбцы вышестоящей модели.
+    Declare columns that a resolver reads from an ancestor in the result tree.
+
+    Pass mapped attributes or supply a model with the column names. Use alias to
+    choose the prefix for the private backing fields.
     """
 
     dependency = _normalize_parent_dependencies(
@@ -181,7 +188,7 @@ def depends_on_parent(
 
     def decorator(func: F) -> F:
         """
-        Добавить зависимость от родителя.
+        Attach the ancestor dependency to the resolver.
         """
 
         existing = getattr(func, "_depends_on_parent", ())
@@ -203,14 +210,14 @@ def _get_manual_fields_from_class(
     cls: type[Any],
 ) -> dict[str, _ManualFieldInfo]:
     """
-    Извлечь резолверы и их зависимости из определения типа.
+    Find custom resolvers and their dependencies in the Strawberry type.
     """
 
     manual_fields: dict[str, _ManualFieldInfo] = {}
 
     def build_info(source: Any) -> _ManualFieldInfo:
         """
-        Прочитать декларации зависимостей функции.
+        Read the dependencies declared on a resolver function.
         """
 
         return _ManualFieldInfo(
@@ -248,14 +255,17 @@ def auto_resolve(
     type_registry: TypeRegistry | None = None,
 ) -> Callable[[type[T]], type[T]]:
     """
-    Зарегистрировать проекцию и связать поля с моделью.
+    Register a Strawberry type and map its fields to a SQLAlchemy model.
+
+    Place this decorator above @strawberry.type so it can inspect the completed
+    Strawberry definition. Pass type_registry to isolate mappings for a schema.
     """
 
     target_registry = type_registry or registry
 
     def decorator(cls: type[T]) -> type[T]:
         """
-        Зарегистрировать тип и настроить автоматические поля.
+        Register the type and install resolvers for automatically mapped fields.
         """
 
         if strict and not sqlalchemy_model:
