@@ -22,7 +22,7 @@ from .types import FilterJoinSpec, QueryLimits, QueryPlan, QuerySpec
 from .validation import validate_schema
 
 
-__version__ = "0.1.0rc1"
+__version__ = "0.1.0"
 __all__ = [
     "GraphSQL",
     "TypeRegistry",

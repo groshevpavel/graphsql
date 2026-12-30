@@ -2,14 +2,26 @@
 
 GraphSQL targets Python 3.12 and later. CI covers Python 3.12, 3.13 and 3.14.
 
-## Run the candidate
-
-From a checkout, use an isolated virtual environment.
+## Install GraphSQL
 
 ```bash
+python -m pip install graphsql
+```
+
+[PyPI](https://pypi.org/project/graphsql/) hosts the wheel and source archive.
+Choose a database driver that matches your SQLAlchemy URL.
+
+## Run the example
+
+Start in a new directory. Clone the source for the demo and use an isolated
+environment for the published package.
+
+```bash
+git clone --branch v0.1.0 --depth 1 https://github.com/groshevpavel/graphsql.git
+cd graphsql
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install . aiosqlite
+python -m pip install graphsql==0.1.0 aiosqlite
 python examples/quickstart.py
 ```
 
