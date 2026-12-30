@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any, cast
 from uuid import uuid4
 
 import pytest
@@ -23,6 +23,7 @@ from sqlalchemy.orm import (
     mapped_column,
     relationship,
 )
+from strawberry.types import Info
 
 from graphsql import GraphSQL, TypeRegistry, auto_resolve, depends_on, join
 
@@ -108,6 +109,9 @@ class PgEntryType:
     Проекция PgEntryType для проверки SQL.
     """
 
+    if TYPE_CHECKING:
+        _payload: str
+
     id: int
 
     @strawberry.field
@@ -129,6 +133,9 @@ class PgAccountType:
     """
     Проекция PgAccountType для проверки SQL.
     """
+
+    if TYPE_CHECKING:
+        _name: str
 
     id: int
     detail_label: Annotated[
@@ -167,21 +174,24 @@ class FieldNode:
     selections: list[FieldNode]
 
 
-def _info(*fields: FieldNode) -> SimpleNamespace:
+def _info(*fields: FieldNode) -> Info:
     """
     Собрать контекст выбора полей.
     """
 
-    return SimpleNamespace(
-        selected_fields=[
-            FieldNode(
-                name="root",
-                selections=list(fields),
-            )
-        ],
-        context=SimpleNamespace(
-            limit=None,
-            offset=None,
+    return cast(
+        Info,
+        SimpleNamespace(
+            selected_fields=[
+                FieldNode(
+                    name="root",
+                    selections=list(fields),
+                )
+            ],
+            context=SimpleNamespace(
+                limit=None,
+                offset=None,
+            ),
         ),
     )
 
@@ -322,7 +332,7 @@ def _explain_plan(
     sql = f"EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {compiled}"
     with engine.connect() as connection:
         payload = connection.exec_driver_sql(sql).scalar_one()
-    return payload[0]["Plan"]
+    return cast(dict[str, Any], payload[0]["Plan"])
 
 
 def _plan_values(

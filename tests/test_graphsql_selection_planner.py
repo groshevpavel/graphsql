@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 import pytest
 import strawberry
@@ -179,7 +179,7 @@ def _limits(**overrides: int) -> QueryLimits:
     return QueryLimits(**values)
 
 
-def test_selection_plan_preserves_graphql_alias_and_orm_relationship_paths():
+def test_plan_preserves_alias_and_relationship_paths() -> None:
     """
     Проверить разделение путей схемы, ответа и модели.
     """
@@ -242,7 +242,7 @@ def test_selection_plan_preserves_graphql_alias_and_orm_relationship_paths():
     assert plan.cost.projections == 2
 
 
-def test_selection_planner_merges_all_root_selected_fields():
+def test_selection_planner_merges_all_root_selected_fields() -> None:
     """
     Проверить слияние нескольких корневых выборок.
     """
@@ -281,7 +281,7 @@ def test_selection_planner_merges_all_root_selected_fields():
     ] == ["id", "name"]  # fmt: skip
 
 
-def test_selection_planner_applies_skip_include_and_keys_directives():
+def test_selection_planner_applies_skip_include_and_keys_directives() -> None:
     """
     Проверить условное включение полей и ключ кеша.
     """
@@ -343,7 +343,7 @@ def test_selection_planner_applies_skip_include_and_keys_directives():
     assert skipped_plan.fingerprint != included_plan.fingerprint
 
 
-def test_dotted_dependency_consumes_relationship_budget():
+def test_dotted_dependency_consumes_relationship_budget() -> None:
     """
     Проверить учёт зависимостей в лимите связей.
     """
@@ -432,7 +432,7 @@ def test_selection_planner_enforces_all_resource_budgets(
     limits: QueryLimits,
     info: SimpleNamespace,
     error: type[Exception],
-):
+) -> None:
     """
     Проверить контроль всех лимитов планирования.
     """
@@ -447,7 +447,9 @@ def test_selection_planner_enforces_all_resource_budgets(
         )
 
 
-def test_selection_plan_cache_key_includes_limits_and_registry_revision():
+def test_selection_plan_cache_key_includes_limits_and_registry_revision() -> (
+    None
+):
     """
     Проверить учёт лимитов и редакции в ключе кеша.
     """
@@ -511,7 +513,7 @@ def test_selection_plan_cache_key_includes_limits_and_registry_revision():
     assert after_revision is not first
 
 
-def test_shared_plan_cache_isolates_registry_identity():
+def test_shared_plan_cache_isolates_registry_identity() -> None:
     """
     Проверить разделение планов разных реестров.
     """
@@ -556,7 +558,7 @@ def test_shared_plan_cache_isolates_registry_identity():
 
 def test_selection_planner_rejects_registry_change_during_compilation(
     monkeypatch: pytest.MonkeyPatch,
-):
+) -> None:
     """
     Проверить обнаружение изменений реестра при компиляции.
     """
@@ -607,7 +609,7 @@ def test_selection_planner_rejects_registry_change_during_compilation(
         )
 
 
-def test_bounded_lru_evicts_only_the_least_recently_used_entry():
+def test_bounded_lru_evicts_only_the_least_recently_used_entry() -> None:
     """
     Проверить вытеснение одной самой давней записи.
     """
@@ -628,7 +630,7 @@ def test_bounded_lru_evicts_only_the_least_recently_used_entry():
     assert cache.stats().evictions == 1
 
 
-def test_query_limits_reject_unsafe_recursion_configuration():
+def test_query_limits_reject_unsafe_recursion_configuration() -> None:
     """
     Проверить ограничение глубины рекурсии.
     """
@@ -637,7 +639,7 @@ def test_query_limits_reject_unsafe_recursion_configuration():
         QueryLimits(max_depth=101)
 
 
-def test_planner_handles_empty_wrapped_and_introspection_selections():
+def test_planner_handles_empty_wrapped_and_introspection_selections() -> None:
     """
     Проверить пустую выборку, обёртку и интроспекцию.
     """
@@ -687,7 +689,7 @@ def test_planner_handles_empty_wrapped_and_introspection_selections():
     ] == ["id"]  # fmt: skip
 
 
-def test_planner_resolves_union_variants_and_rejects_ambiguous_union():
+def test_planner_resolves_union_variants_and_rejects_ambiguous_union() -> None:
     """
     Проверить разрешение вариантов объединения.
     """
@@ -708,7 +710,7 @@ def test_planner_resolves_union_variants_and_rejects_ambiguous_union():
 
     plan = SelectionPlanner(type_registry=planner_registry).plan(
         info=selected,
-        root_type=union_type,
+        root_type=cast(type, union_type),
     )
 
     assert plan.root.strawberry_type is PlannerDependencyType
@@ -720,7 +722,7 @@ def test_planner_resolves_union_variants_and_rejects_ambiguous_union():
                     selections=[],
                 )
             ),
-            root_type=union_type,
+            root_type=cast(type, union_type),
         )
 
     class Unknown:
@@ -742,7 +744,7 @@ def test_planner_resolves_union_variants_and_rejects_ambiguous_union():
         )
 
 
-def test_planner_rejects_conflicting_response_aliases():
+def test_planner_rejects_conflicting_response_aliases() -> None:
     """
     Проверить отказ при конфликте псевдонимов.
     """
@@ -765,7 +767,7 @@ def test_planner_rejects_conflicting_response_aliases():
         )
 
 
-def test_iterative_fingerprint_handles_deep_fragment_syntax():
+def test_iterative_fingerprint_handles_deep_fragment_syntax() -> None:
     """
     Проверить обход глубоких фрагментов без рекурсии.
     """
@@ -794,7 +796,7 @@ def test_iterative_fingerprint_handles_deep_fragment_syntax():
     assert serialize_field_for_hash(field=field)
 
 
-def test_directive_wrappers_and_callable_names_are_normalized():
+def test_directive_wrappers_and_callable_names_are_normalized() -> None:
     """
     Проверить нормализацию директив и вычисляемых имён.
     """
@@ -827,7 +829,7 @@ def test_directive_wrappers_and_callable_names_are_normalized():
     ] == ["name", "id"]  # fmt: skip
 
 
-def test_convenience_plan_cache_can_be_observed_and_cleared():
+def test_convenience_plan_cache_can_be_observed_and_cleared() -> None:
     """
     Проверить статистику и очистку кеша.
     """

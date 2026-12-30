@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 
-def test_quick_start_from_outside_checkout(tmp_path):
+def test_quick_start_from_outside_checkout(tmp_path: Path) -> None:
     """
     Проверить автономный запуск примера вне репозитория.
     """

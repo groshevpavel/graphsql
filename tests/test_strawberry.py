@@ -3,8 +3,9 @@
 import gc
 import weakref
 
+from collections.abc import Iterator
 from types import SimpleNamespace
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated, Any
 
 import pytest
 import strawberry
@@ -88,11 +89,14 @@ class Publication:
     Проекция Publication для проверки схемы.
     """
 
+    if TYPE_CHECKING:
+        _isbn: str
+
     id: int
     book_title: str | None
     written_by: Annotated[Writer, join(relationship_attr="written_by")]
 
-    @strawberry.field(name="catalogueCode")
+    @strawberry.field(name="catalogueCode")  # type: ignore[untyped-decorator]
     @depends_on("isbn")
     def code(self) -> str:
         """
@@ -138,7 +142,7 @@ class Query:
 
 
 @pytest.fixture
-def database():
+def database() -> Iterator[dict[str, Any]]:
     """
     Создать каталог книг и записать выполняемые запросы.
     """
@@ -165,7 +169,7 @@ def database():
         engine.dispose()
 
 
-def test_alias_fragment_and_nested_camel_case(database):
+def test_alias_fragment_and_nested_camel_case(database: dict[str, Any]) -> None:
     """
     Проверить вложенное имя, псевдоним и фрагмент.
     """
@@ -187,7 +191,9 @@ def test_alias_fragment_and_nested_camel_case(database):
     assert "isbn" not in database["queries"][0]
 
 
-def test_method_dependencies_and_explicit_graphql_name(database):
+def test_method_dependencies_and_explicit_graphql_name(
+    database: dict[str, Any],
+) -> None:
     """
     Проверить зависимости метода с явным именем поля.
     """
@@ -204,7 +210,9 @@ def test_method_dependencies_and_explicit_graphql_name(database):
     assert "book_title" not in database["queries"][0]
 
 
-def test_directives_change_the_sql_and_the_cache_key(database):
+def test_directives_change_the_sql_and_the_cache_key(
+    database: dict[str, Any],
+) -> None:
     """
     Проверить изменение SQL и ключа кеша по директиве.
     """
@@ -233,7 +241,7 @@ def test_directives_change_the_sql_and_the_cache_key(database):
     assert plans[0].fingerprint != plans[1].fingerprint
 
 
-def test_snake_case_schema(database):
+def test_snake_case_schema(database: dict[str, Any]) -> None:
     """
     Проверить схему с отключённым преобразованием имён.
     """
@@ -251,7 +259,7 @@ def test_snake_case_schema(database):
     }
 
 
-def test_default_planner_releases_temporary_registries():
+def test_default_planner_releases_temporary_registries() -> None:
     """
     Проверить освобождение временного реестра после запроса.
     """

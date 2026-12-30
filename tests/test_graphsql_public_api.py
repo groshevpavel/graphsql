@@ -15,7 +15,7 @@ import graphsql.analyzers
 import graphsql.converters
 
 
-def test_public_api_contains_only_stable_and_advanced_contracts():
+def test_public_api_contains_only_stable_and_advanced_contracts() -> None:
     """
     Проверить точный состав публичного интерфейса.
     """
@@ -49,7 +49,7 @@ def test_public_api_contains_only_stable_and_advanced_contracts():
 @pytest.mark.parametrize(
     "module_name", ["graphsql.mutations", "graphsql.resolvers"]
 )
-def test_removed_modules_are_not_packaged(module_name: str):
+def test_removed_modules_are_not_packaged(module_name: str) -> None:
     """
     Проверить отсутствие посторонних модулей в пакете.
     """
@@ -72,7 +72,7 @@ def test_removed_modules_are_not_packaged(module_name: str):
         "flatten_label",
     ],
 )
-def test_removed_names_are_not_top_level_exports(name: str):
+def test_removed_names_are_not_top_level_exports(name: str) -> None:
     """
     Проверить отсутствие лишних имён в экспорте.
     """
@@ -80,7 +80,7 @@ def test_removed_names_are_not_top_level_exports(name: str):
     assert not hasattr(graphsql, name)
 
 
-def test_removed_flat_pipeline_is_absent_from_internal_modules():
+def test_removed_flat_pipeline_is_absent_from_internal_modules() -> None:
     """
     Проверить отсутствие устаревших преобразователей.
     """
@@ -92,19 +92,19 @@ def test_removed_flat_pipeline_is_absent_from_internal_modules():
     assert not hasattr(graphsql.types, "QueryStructure")
 
 
-def test_graphsql_facade_is_immutable():
+def test_graphsql_facade_is_immutable() -> None:
     """
     Проверить неизменяемость объекта запроса.
     """
 
-    dataclass_params = graphsql.GraphSQL.__dataclass_params__
+    dataclass_params = vars(graphsql.GraphSQL)["__dataclass_params__"]
     assert dataclass_params.frozen is True
     facade = object.__new__(graphsql.GraphSQL)
     with pytest.raises(FrozenInstanceError):
         facade.root_model = object  # type: ignore[misc]
 
 
-def test_package_ships_typing_marker():
+def test_package_ships_typing_marker() -> None:
     """
     Проверить наличие маркера типизации.
     """
@@ -114,7 +114,7 @@ def test_package_ships_typing_marker():
     assert (Path(package_path) / "py.typed").is_file()
 
 
-def test_runtime_version_matches_package_metadata():
+def test_runtime_version_matches_package_metadata() -> None:
     """
     Проверить совпадение версии кода и дистрибутива.
     """

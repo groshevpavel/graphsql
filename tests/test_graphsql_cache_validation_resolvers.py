@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import pytest
 import strawberry
@@ -86,6 +86,9 @@ class CacheValidationParentType:
     """
     Проекция CacheValidationParentType для проверки привязок.
     """
+
+    if TYPE_CHECKING:
+        _name: str
 
     id: int
     name: str
@@ -250,7 +253,7 @@ class AliasedColumnProjection:
     name: Annotated[str, column(name="db_name")]
 
 
-def test_validator_checks_columns_and_dependencies():
+def test_validator_checks_columns_and_dependencies() -> None:
     """
     Проверить диагностику зависимостей и связей.
     """
@@ -328,8 +331,8 @@ def test_validator_checks_columns_and_dependencies():
 
 
 def test_schema_validator_validate_handles_missing_model_and_raise_flag(
-    monkeypatch,
-):
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """
     Проверить мягкую проверку отсутствующей модели.
     """
@@ -352,15 +355,17 @@ def test_schema_validator_validate_handles_missing_model_and_raise_flag(
     assert validate_schema(raise_on_error=False) is False
 
 
-def test_schema_validator_validate_can_raise_configuration_error(monkeypatch):
+def test_schema_validator_validate_can_raise_configuration_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """
     Проверить исключение при ошибке конфигурации.
     """
 
     def fail_validate(
-        *_args,
-        **_kwargs,
-    ):
+        *_args: object,
+        **_kwargs: object,
+    ) -> None:
         """
         Воспроизвести ошибку проверки схемы.
         """
@@ -377,7 +382,7 @@ def test_schema_validator_validate_can_raise_configuration_error(monkeypatch):
     assert raised
 
 
-def test_type_registry_instances_are_isolated():
+def test_type_registry_instances_are_isolated() -> None:
     """
     Проверить изоляцию реестров.
     """
@@ -395,7 +400,7 @@ def test_type_registry_instances_are_isolated():
     assert second.get_fields(strawberry_type=IsolatedProjection) == ()
 
 
-def test_auto_resolve_can_target_explicit_registry():
+def test_auto_resolve_can_target_explicit_registry() -> None:
     """
     Проверить регистрацию в выбранном реестре.
     """
@@ -419,7 +424,7 @@ def test_auto_resolve_can_target_explicit_registry():
     assert registry.get_fields(strawberry_type=ExplicitRegistryProjection) == ()
 
 
-def test_registry_compiles_path_target_and_inferred_cardinality():
+def test_registry_compiles_path_target_and_inferred_cardinality() -> None:
     """
     Проверить тип связи и её множественность.
     """
@@ -447,7 +452,7 @@ def test_registry_compiles_path_target_and_inferred_cardinality():
     assert child_field.relationship_uselist is True
 
 
-def test_registry_preserves_all_strawberry_projections_for_one_model():
+def test_registry_preserves_all_strawberry_projections_for_one_model() -> None:
     """
     Проверить несколько проекций одной модели.
     """
@@ -474,7 +479,7 @@ def test_registry_preserves_all_strawberry_projections_for_one_model():
     )
 
 
-def test_registry_freeze_prevents_late_registration():
+def test_registry_freeze_prevents_late_registration() -> None:
     """
     Проверить запрет регистрации после заморозки.
     """
@@ -495,7 +500,7 @@ def test_registry_freeze_prevents_late_registration():
         )
 
 
-def test_registry_compile_rejects_relationship_target_model_mismatch():
+def test_registry_compile_rejects_relationship_target_model_mismatch() -> None:
     """
     Проверить отказ при несовпадении целевой модели.
     """
@@ -515,7 +520,7 @@ def test_registry_compile_rejects_relationship_target_model_mismatch():
         local_registry.compile()
 
 
-def test_schema_validator_freezes_valid_explicit_registry():
+def test_schema_validator_freezes_valid_explicit_registry() -> None:
     """
     Проверить заморозку корректной схемы.
     """
@@ -533,7 +538,7 @@ def test_schema_validator_freezes_valid_explicit_registry():
     assert local_registry.is_frozen is True
 
 
-def test_registry_compile_validates_all_dependency_kinds():
+def test_registry_compile_validates_all_dependency_kinds() -> None:
     """
     Проверить проверку всех видов зависимостей.
     """
@@ -569,7 +574,7 @@ def test_registry_compile_validates_all_dependency_kinds():
     assert "missing_parent" in message
 
 
-def test_registry_compile_rejects_flatten_on_collection_relationship():
+def test_registry_compile_rejects_flatten_on_collection_relationship() -> None:
     """
     Проверить отказ от скалярной проекции списка.
     """
@@ -586,7 +591,7 @@ def test_registry_compile_rejects_flatten_on_collection_relationship():
         local_registry.compile()
 
 
-def test_registry_compile_resolves_database_column_name_to_mapped_attribute():
+def test_registry_resolves_column_name_to_mapped_attribute() -> None:
     """
     Проверить сопоставление имени столбца с атрибутом.
     """
@@ -602,7 +607,7 @@ def test_registry_compile_resolves_database_column_name_to_mapped_attribute():
     assert binding.sqlalchemy_attribute is AliasedColumnModel.public_name
 
 
-def test_unfinished_noop_options_are_removed_from_api():
+def test_unfinished_noop_options_are_removed_from_api() -> None:
     """
     Проверить отказ от неподдерживаемых параметров.
     """
@@ -611,15 +616,17 @@ def test_unfinished_noop_options_are_removed_from_api():
     assert not hasattr(graphsql, "DependsOnMarker")
 
     with pytest.raises(TypeError):
-        depends_on("name", lazy_load=True)
+        depends_on("name", lazy_load=True)  # type: ignore[call-arg]
     with pytest.raises(TypeError):
-        auto_resolve(
+        auto_resolve(  # type: ignore[call-arg]
             sqlalchemy_model=CacheValidationParent,
             enable_batching=True,
         )
 
 
-def test_registry_lru_preserves_hash_collisions_and_unhashable_identity():
+def test_registry_lru_preserves_hash_collisions_and_unhashable_identity() -> (
+    None
+):
     """
     Проверить коллизии ключей и нехешируемые объекты.
     """
@@ -655,7 +662,7 @@ def test_registry_lru_preserves_hash_collisions_and_unhashable_identity():
 
 def test_registry_cached_reads_do_not_use_contains_then_get(
     monkeypatch: pytest.MonkeyPatch,
-):
+) -> None:
     """
     Проверить атомарное чтение кеша.
     """

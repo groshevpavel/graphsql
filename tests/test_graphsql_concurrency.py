@@ -160,6 +160,7 @@ def test_shared_plan_cache_and_independent_facades_are_thread_safe() -> None:
         Собрать SQL в рабочем потоке.
         """
 
+        model: type[ConcurrentAlpha] | type[ConcurrentBeta]
         if index % 2 == 0:
             registry = alpha_registry
             model = ConcurrentAlpha

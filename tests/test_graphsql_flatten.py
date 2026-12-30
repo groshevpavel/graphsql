@@ -45,7 +45,7 @@ class Child(Base):
     parent: Mapped[Parent] = relationship(back_populates="child")
 
 
-def test_compiled_flatten_resolves_related_model_from_relationship():
+def test_compiled_flatten_resolves_related_model_from_relationship() -> None:
     """
     Проверить поиск модели по связи.
     """
@@ -80,7 +80,7 @@ def test_compiled_flatten_resolves_related_model_from_relationship():
     assert binding.metadata.flatten_column == "value"
 
 
-def test_validate_flatten_field_without_registered_related_type():
+def test_validate_flatten_field_without_registered_related_type() -> None:
     """
     Проверить проекцию без регистрации связанного типа.
     """

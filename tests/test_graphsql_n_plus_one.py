@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 import pytest
 import strawberry
@@ -18,6 +18,7 @@ from sqlalchemy.orm import (
     mapped_column,
     relationship,
 )
+from strawberry.types import Info
 
 from graphsql import GraphSQL, auto_resolve, depends_on, depends_on_parent, join
 
@@ -301,28 +302,31 @@ def count_selects(session: Session) -> Iterator[list[str]]:
         )
 
 
-def _info(*fields: FieldNode) -> SimpleNamespace:
+def _info(*fields: FieldNode) -> Info:
     """
     Собрать контекст выбора полей.
     """
 
-    return SimpleNamespace(
-        selected_fields=[
-            FieldNode(
-                name="root",
-                selections=list(fields),
-            )
-        ],
-        context=SimpleNamespace(
-            limit=None,
-            offset=None,
+    return cast(
+        Info,
+        SimpleNamespace(
+            selected_fields=[
+                FieldNode(
+                    name="root",
+                    selections=list(fields),
+                )
+            ],
+            context=SimpleNamespace(
+                limit=None,
+                offset=None,
+            ),
         ),
     )
 
 
 async def test_one_to_many_relationship_uses_batched_selectinload(
     session: Session,
-):
+) -> None:
     """
     Проверить пакетную загрузку коллекции.
     """
@@ -367,7 +371,7 @@ async def test_one_to_many_relationship_uses_batched_selectinload(
 
 async def test_nested_relationships_use_one_query_per_relationship_level(
     session: Session,
-):
+) -> None:
     """
     Проверить один запрос на уровень вложенности.
     """
@@ -410,7 +414,7 @@ async def test_nested_relationships_use_one_query_per_relationship_level(
 
 async def test_unrequested_relationship_does_not_issue_additional_queries(
     session: Session,
-):
+) -> None:
     """
     Проверить отсутствие лишних запросов к связям.
     """
@@ -436,7 +440,9 @@ async def test_unrequested_relationship_does_not_issue_additional_queries(
     assert len(statements) == 1
 
 
-def test_raiseload_blocks_unrequested_relationship_lazy_load(session: Session):
+def test_raiseload_blocks_unrequested_relationship_lazy_load(
+    session: Session,
+) -> None:
     """
     Проверить запрет ленивой загрузки.
     """
@@ -452,13 +458,14 @@ def test_raiseload_blocks_unrequested_relationship_lazy_load(session: Session):
     )
     parent = session.execute(graph_sql.statement()).scalars().first()
 
+    assert parent is not None
     with pytest.raises(InvalidRequestError):
         _ = parent.children
 
 
 async def test_dotted_depends_on_loads_related_dependency_without_n_plus_one(
     session: Session,
-):
+) -> None:
     """
     Проверить загрузку зависимостей без запроса на каждый объект.
     """
@@ -489,7 +496,7 @@ async def test_dotted_depends_on_loads_related_dependency_without_n_plus_one(
 
 async def test_parent_values_without_extra_queries(
     session: Session,
-):
+) -> None:
     """
     Проверить передачу данных предков во вложенные поля.
     """
@@ -535,7 +542,7 @@ async def test_parent_values_without_extra_queries(
     assert len(statements) == 3
 
 
-def test_depends_on_parent_accepts_string_columns_with_explicit_model():
+def test_depends_on_parent_accepts_string_columns_with_explicit_model() -> None:
     """
     Проверить строковые имена столбцов с явной моделью.
     """
@@ -553,12 +560,13 @@ def test_depends_on_parent_accepts_string_columns_with_explicit_model():
         alias="parent",
     )(resolver)
 
-    assert decorated._depends_on_parent[0].model is N1Parent
-    assert decorated._depends_on_parent[0].columns == ("name",)
-    assert decorated._depends_on_parent[0].alias == "parent"
+    dependency = vars(decorated)["_depends_on_parent"][0]
+    assert dependency.model is N1Parent
+    assert dependency.columns == ("name",)
+    assert dependency.alias == "parent"
 
 
-def test_depends_on_parent_rejects_strings_without_model():
+def test_depends_on_parent_rejects_strings_without_model() -> None:
     """
     Проверить отказ при строковом имени без модели.
     """
@@ -567,7 +575,7 @@ def test_depends_on_parent_rejects_strings_without_model():
         depends_on_parent("name")
 
 
-def test_depends_on_parent_rejects_mixed_models_in_one_decorator():
+def test_depends_on_parent_rejects_mixed_models_in_one_decorator() -> None:
     """
     Проверить отказ при смешении родительских моделей.
     """

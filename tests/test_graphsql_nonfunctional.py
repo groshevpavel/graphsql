@@ -115,7 +115,7 @@ def _plan() -> QueryPlan:
     )
 
 
-def test_plan_cache_hit_is_faster_than_cold_path():
+def test_plan_cache_hit_is_faster_than_cold_path() -> None:
     """
     Проверить выигрыш при повторном обращении к кешу.
     """
@@ -164,7 +164,7 @@ def test_plan_cache_hit_is_faster_than_cold_path():
     assert planner.cache.stats().hits >= hot_iters
 
 
-def test_cache_eviction_keeps_bounded_size_under_load():
+def test_cache_eviction_keeps_bounded_size_under_load() -> None:
     """
     Проверить ограничение размера кеша под нагрузкой.
     """
@@ -189,7 +189,7 @@ def test_cache_eviction_keeps_bounded_size_under_load():
     assert stats.evictions == 50
 
 
-def test_concurrent_plan_cache_access_is_stable():
+def test_concurrent_plan_cache_access_is_stable() -> None:
     """
     Проверить параллельное чтение кеша планов.
     """
@@ -226,7 +226,7 @@ def test_concurrent_plan_cache_access_is_stable():
     )  # fmt: skip
 
 
-def test_compiled_mapper_handles_large_batch_without_degradation():
+def test_compiled_mapper_handles_large_batch_without_degradation() -> None:
     """
     Проверить преобразование большого пакета записей.
     """
@@ -252,7 +252,7 @@ def test_compiled_mapper_handles_large_batch_without_degradation():
     assert elapsed < 5.0
 
 
-def test_diagnostic_sql_uses_placeholders_by_default():
+def test_diagnostic_sql_uses_placeholders_by_default() -> None:
     """
     Проверить сохранение параметров в диагностическом SQL.
     """
@@ -269,7 +269,7 @@ def test_diagnostic_sql_uses_placeholders_by_default():
     assert "= 7" in literal_sql
 
 
-def test_diagnostic_sql_reports_compile_failure():
+def test_diagnostic_sql_reports_compile_failure() -> None:
     """
     Проверить обработку ошибки компиляции SQL.
     """
@@ -298,7 +298,7 @@ def test_diagnostic_sql_reports_compile_failure():
 
 def test_loaded_attrs_returns_empty_on_inspection_error(
     monkeypatch: pytest.MonkeyPatch,
-):
+) -> None:
     """
     Проверить резервное поведение при ошибке инспекции.
     """
@@ -326,7 +326,7 @@ def test_loaded_attrs_returns_empty_on_inspection_error(
 @pytest.mark.parametrize("field_name", ["name", "code"])
 def test_nullable_business_field_with_error_like_name_is_planned(
     field_name: str,
-):
+) -> None:
     """
     Проверить выбор полей с именами, похожими на поля ошибок.
     """

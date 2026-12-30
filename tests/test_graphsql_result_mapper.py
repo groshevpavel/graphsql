@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterator
 from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any, cast
 
 import pytest
 import strawberry
@@ -15,6 +16,7 @@ from sqlalchemy.orm import (
     mapped_column,
     relationship,
 )
+from strawberry.types import Info
 
 from graphsql import (
     CompiledResultMapper,
@@ -120,6 +122,9 @@ class MapperChildType:
     Проекция MapperChildType для проверки результата.
     """
 
+    if TYPE_CHECKING:
+        _MapperParent_name: str
+
     id: int
     parent: Annotated[
         MapperParentSummary,
@@ -169,6 +174,9 @@ class MapperParentType:
     """
     Проекция MapperParentType для проверки результата.
     """
+
+    if TYPE_CHECKING:
+        _children_value: list[str]
 
     id: int
     children: Annotated[
@@ -222,27 +230,30 @@ class FieldNode:
     alias: str | None = None
 
 
-def _info(*fields: FieldNode) -> SimpleNamespace:
+def _info(*fields: FieldNode) -> Info:
     """
     Собрать контекст выбора полей.
     """
 
-    return SimpleNamespace(
-        selected_fields=[
-            FieldNode(
-                name="root",
-                selections=list(fields),
-            )
-        ],
-        context=SimpleNamespace(
-            limit=None,
-            offset=None,
+    return cast(
+        Info,
+        SimpleNamespace(
+            selected_fields=[
+                FieldNode(
+                    name="root",
+                    selections=list(fields),
+                )
+            ],
+            context=SimpleNamespace(
+                limit=None,
+                offset=None,
+            ),
         ),
     )
 
 
 @pytest.fixture
-def session() -> Session:
+def session() -> Iterator[Session]:
     """
     Создать сессию для проверки выборки.
     """
@@ -311,7 +322,7 @@ class AsyncSessionAdapter:
 
 async def test_path_mapper_uses_declared_projection_and_stops_at_selected_cycle(
     session: Session,
-):
+) -> None:
     """
     Проверить выбор проекции и остановку на цикле.
     """
@@ -350,10 +361,13 @@ async def test_path_mapper_uses_declared_projection_and_stops_at_selected_cycle(
     assert isinstance(result[0].children[0], MapperChildType)
     assert not isinstance(result[0].children[0], AlternativeChildProjection)
     assert isinstance(result[0].children[0].parent, MapperParentSummary)
-    assert result[0].children[0].root_name() == "parent"
+    resolve_name = cast(Callable[[], str], result[0].children[0].root_name)
+    assert resolve_name() == "parent"
 
 
-async def test_path_mapper_converts_database_column_alias(session: Session):
+async def test_path_mapper_converts_database_column_alias(
+    session: Session,
+) -> None:
     """
     Проверить преобразование переименованного столбца.
     """
@@ -376,7 +390,7 @@ async def test_path_mapper_converts_database_column_alias(session: Session):
 
 async def test_hidden_relationship_dependency(
     session: Session,
-):
+) -> None:
     """
     Проверить зависимость от скрытой связи.
     """
@@ -399,7 +413,7 @@ async def test_hidden_relationship_dependency(
 
 async def test_path_mapper_merges_relationship_selections_from_graphql_aliases(
     session: Session,
-):
+) -> None:
     """
     Проверить объединение полей под разными псевдонимами.
     """
@@ -434,12 +448,13 @@ async def test_path_mapper_merges_relationship_selections_from_graphql_aliases(
     result = await graph_sql.fetch_all(AsyncSessionAdapter(session))
 
     assert result[0].children[0].id == 10
-    assert result[0].children[0].root_name() == "parent"
+    resolve_name = cast(Callable[[], str], result[0].children[0].root_name)
+    assert resolve_name() == "parent"
 
 
 async def test_nested_flatten_maps_from_path_loader_without_expanding_roots(
     session: Session,
-):
+) -> None:
     """
     Проверить вложенную проекцию без дублей корня.
     """
@@ -478,7 +493,7 @@ async def test_nested_flatten_maps_from_path_loader_without_expanding_roots(
 
 async def test_projected_rows_use_one_pass(
     session: Session,
-):
+) -> None:
     """
     Проверить чтение проекций за один проход.
     """
@@ -532,7 +547,7 @@ async def test_projected_rows_use_one_pass(
         Тестовый объект StreamingResult для проверки результата.
         """
 
-        def __iter__(self):
+        def __iter__(self) -> Iterator[Row]:
             """
             Перебрать строки результата.
             """
@@ -569,7 +584,7 @@ async def test_projected_rows_use_one_pass(
     assert result[0]._projected_flag is True
 
 
-def test_compiled_result_mapper_is_public():
+def test_compiled_result_mapper_is_public() -> None:
     """
     Проверить доступность преобразователя из пакета.
     """
@@ -580,7 +595,7 @@ def test_compiled_result_mapper_is_public():
 def test_compiled_result_mapper_fails_when_orm_inspection_fails(
     session: Session,
     monkeypatch: pytest.MonkeyPatch,
-):
+) -> None:
     """
     Проверить обработку ошибки инспекции модели.
     """
@@ -610,7 +625,7 @@ def test_compiled_result_mapper_fails_when_orm_inspection_fails(
         graph_sql.result_mapper.map_object(orm_obj=parent)
 
 
-def test_mapper_rejects_parent_dependency_when_source_is_not_in_query_path():
+def test_mapper_rejects_parent_outside_query_path() -> None:
     """
     Проверить отказ при отсутствии родителя в пути.
     """
@@ -628,7 +643,9 @@ def test_mapper_rejects_parent_dependency_when_source_is_not_in_query_path():
         )
 
 
-async def test_graphsql_stream_maps_bounded_partitions(session: Session):
+async def test_graphsql_stream_maps_bounded_partitions(
+    session: Session,
+) -> None:
     """
     Проверить ограничение размера порций потока.
     """
@@ -643,8 +660,9 @@ async def test_graphsql_stream_maps_bounded_partitions(session: Session):
         root_type=MapperParentType,
         type_registry=mapper_registry,
     )
-    parent = session.get(MapperParent, 1)
-    assert parent is not None
+    loaded = session.get(MapperParent, 1)
+    assert loaded is not None
+    parent: MapperParent = loaded
 
     class ScalarResult:
         """
@@ -654,7 +672,7 @@ async def test_graphsql_stream_maps_bounded_partitions(session: Session):
         async def partitions(
             self,
             size: int,
-        ):
+        ) -> AsyncIterator[list[MapperParent]]:
             """
             Разбить результат на порции.
             """
@@ -715,7 +733,7 @@ async def test_graphsql_stream_maps_bounded_partitions(session: Session):
 
 async def test_graphsql_stream_closes_cursor_when_consumer_stops_early(
     session: Session,
-):
+) -> None:
     """
     Проверить закрытие курсора при раннем выходе.
     """
@@ -730,8 +748,9 @@ async def test_graphsql_stream_closes_cursor_when_consumer_stops_early(
         root_type=MapperParentType,
         type_registry=mapper_registry,
     )
-    parent = session.get(MapperParent, 1)
-    assert parent is not None
+    loaded = session.get(MapperParent, 1)
+    assert loaded is not None
+    parent: MapperParent = loaded
 
     class ScalarResult:
         """
@@ -741,7 +760,7 @@ async def test_graphsql_stream_closes_cursor_when_consumer_stops_early(
         async def partitions(
             self,
             _size: int,
-        ):
+        ) -> AsyncIterator[list[MapperParent]]:
             """
             Разбить результат на порции.
             """
@@ -789,6 +808,7 @@ async def test_graphsql_stream_closes_cursor_when_consumer_stops_early(
 
     stream = graph_sql.stream(StreamingSession(), partition_size=1)
     first = await anext(stream)
+    assert isinstance(stream, AsyncGenerator)
     await stream.aclose()
 
     assert first.id == 1

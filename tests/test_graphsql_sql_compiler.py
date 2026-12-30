@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import FrozenInstanceError, dataclass
 from types import SimpleNamespace
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any, cast
 
 import pytest
 import strawberry
@@ -16,6 +16,7 @@ from sqlalchemy import (
     literal,
 )
 from sqlalchemy.dialects import postgresql
+from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import (
     DeclarativeBase,
     Mapped,
@@ -23,6 +24,7 @@ from sqlalchemy.orm import (
     mapped_column,
     relationship,
 )
+from strawberry.types import Info
 
 from graphsql import (
     FilterJoinSpec,
@@ -122,6 +124,9 @@ class CompilerChildType:
     Проекция CompilerChildType для проверки SQL.
     """
 
+    if TYPE_CHECKING:
+        _value: str
+
     id: int
 
     @strawberry.field
@@ -194,21 +199,24 @@ class FieldNode:
     selections: list[FieldNode]
 
 
-def _info(*fields: FieldNode) -> SimpleNamespace:
+def _info(*fields: FieldNode) -> Info:
     """
     Собрать контекст выбора полей.
     """
 
-    return SimpleNamespace(
-        selected_fields=[
-            FieldNode(
-                name="root",
-                selections=list(fields),
-            )
-        ],
-        context=SimpleNamespace(
-            limit=None,
-            offset=None,
+    return cast(
+        Info,
+        SimpleNamespace(
+            selected_fields=[
+                FieldNode(
+                    name="root",
+                    selections=list(fields),
+                )
+            ],
+            context=SimpleNamespace(
+                limit=None,
+                offset=None,
+            ),
         ),
     )
 
@@ -220,7 +228,7 @@ def _sql(statement: Any) -> str:
 
     return str(
         statement.compile(
-            dialect=postgresql.dialect(),
+            dialect=cast(type[Dialect], postgresql.dialect)(),
             compile_kwargs={"literal_binds": True},
         )
     )
@@ -237,7 +245,7 @@ def _by_name(
     return [model.name.asc()]
 
 
-def test_sql_compiler_separates_result_and_count_semantics():
+def test_sql_compiler_separates_result_and_count_semantics() -> None:
     """
     Проверить разделение запросов данных и количества.
     """
@@ -292,7 +300,7 @@ def test_sql_compiler_separates_result_and_count_semantics():
     assert "selected" not in count_sql
 
 
-def test_sql_compiler_loads_only_selected_and_dependency_columns():
+def test_sql_compiler_loads_only_selected_and_dependency_columns() -> None:
     """
     Проверить точную выборку столбцов и зависимостей.
     """
@@ -368,7 +376,9 @@ def test_sql_compiler_loads_only_selected_and_dependency_columns():
     assert "value" in child_sql
 
 
-def test_filter_join_is_explicit_and_counted_independently_from_selection():
+def test_filter_join_is_explicit_and_counted_independently_from_selection() -> (
+    None
+):
     """
     Проверить применение явных соединений в подсчёте.
     """
@@ -410,7 +420,7 @@ def test_filter_join_is_explicit_and_counted_independently_from_selection():
     assert CompilerChild.__tablename__ in filter_count_sql
 
 
-def test_paginated_to_many_filter_join_requires_exists_predicate():
+def test_paginated_to_many_filter_join_requires_exists_predicate() -> None:
     """
     Проверить запрет размножения корней при пагинации.
     """
@@ -435,7 +445,7 @@ def test_paginated_to_many_filter_join_requires_exists_predicate():
         )
 
 
-def test_ambiguous_filter_join_targets_fail_instead_of_emitting_invalid_sql():
+def test_ambiguous_filter_join_fails_before_emitting_sql() -> None:
     """
     Проверить отказ при неоднозначном соединении.
     """
@@ -462,7 +472,9 @@ def test_ambiguous_filter_join_targets_fail_instead_of_emitting_invalid_sql():
         )
 
 
-def test_flatten_paths_to_same_table_use_distinct_deterministic_aliases():
+def test_flatten_paths_to_same_table_use_distinct_deterministic_aliases() -> (
+    None
+):
     """
     Проверить разные псевдонимы путей к одной таблице.
     """
@@ -526,7 +538,7 @@ def test_flatten_paths_to_same_table_use_distinct_deterministic_aliases():
     )
 
 
-async def test_graphsql_fetch_maps_flatten_aliases():
+async def test_graphsql_fetch_maps_flatten_aliases() -> None:
     """
     Проверить чтение проекций по меткам.
     """
@@ -592,7 +604,7 @@ async def test_graphsql_fetch_maps_flatten_aliases():
     assert result[0].second_label == "second"
 
 
-def test_query_spec_is_immutable_and_graphsql_uses_plan_compiler():
+def test_query_spec_is_immutable_and_graphsql_uses_plan_compiler() -> None:
     """
     Проверить неизменяемость спецификации при компиляции.
     """
@@ -638,7 +650,7 @@ def test_query_spec_is_immutable_and_graphsql_uses_plan_compiler():
     assert extra_label(field_name="selected") not in count_sql
 
 
-def test_graphsql_keeps_result_and_count_transforms_separate():
+def test_graphsql_keeps_result_and_count_transforms_separate() -> None:
     """
     Проверить независимость преобразований двух запросов.
     """

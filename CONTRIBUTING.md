@@ -8,7 +8,7 @@ when testing field names or directives.
 uv sync --locked --group docs --python 3.12
 uv run --no-sync ruff check src tests scripts examples
 uv run --no-sync ruff format --check src tests scripts examples
-uv run --no-sync mypy --strict src scripts/downstream_typecheck.py examples/quickstart.py
+uv run --no-sync mypy --strict src scripts tests examples
 uv run --no-sync coverage run -m pytest -m "not integration" -q
 uv run --no-sync coverage report
 uv run --no-sync python scripts/benchmark.py --check --json

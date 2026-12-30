@@ -2,15 +2,17 @@ from __future__ import annotations
 
 import logging
 
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, replace
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 import strawberry
 
 from sqlalchemy import Integer, String, literal
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from strawberry.types import Info
 
 from graphsql import (
     GraphQLMappingError,
@@ -79,21 +81,24 @@ def _info(
     *fields: FieldNode,
     limit: int | None = None,
     offset: int | None = None,
-) -> SimpleNamespace:
+) -> Info:
     """
     Собрать контекст выбора полей.
     """
 
-    return SimpleNamespace(
-        selected_fields=[
-            FieldNode(
-                name="root",
-                selections=list(fields),
-            )
-        ],
-        context=SimpleNamespace(
-            limit=limit,
-            offset=offset,
+    return cast(
+        Info,
+        SimpleNamespace(
+            selected_fields=[
+                FieldNode(
+                    name="root",
+                    selections=list(fields),
+                )
+            ],
+            context=SimpleNamespace(
+                limit=limit,
+                offset=offset,
+            ),
         ),
     )
 
@@ -359,7 +364,7 @@ async def test_projected_stream_closes_synchronous_cursor() -> None:
         async def partitions(
             self,
             size: int,
-        ):
+        ) -> AsyncIterator[list[Row]]:
             """
             Разбить результат на порции.
             """
