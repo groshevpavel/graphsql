@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1rc1
+## 0.1.1
 
 - Use English throughout the API docstrings, examples, tests and scripts.
 - Clarify how to build a query, apply filters and close a stream early.

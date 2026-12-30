@@ -5,8 +5,8 @@ selects columns, batches relationship loads and maps rows back to Strawberry
 objects. Your application controls access, transactions and ordering.
 
 [Documentation](https://groshevpavel.github.io/graphsql/) ·
-[Runnable example](https://github.com/groshevpavel/graphsql/blob/v0.1.1rc1/examples/quickstart.py) ·
-[Changelog](https://github.com/groshevpavel/graphsql/blob/v0.1.1rc1/CHANGELOG.md)
+[Runnable example](https://github.com/groshevpavel/graphsql/blob/v0.1.1/examples/quickstart.py) ·
+[Changelog](https://github.com/groshevpavel/graphsql/blob/v0.1.1/CHANGELOG.md)
 
 ## Install
 
@@ -87,4 +87,4 @@ Python 3.12–3.14 are tested. SQLAlchemy with asyncio support and Strawberry
 are installed as dependencies. Supply your own database driver.
 The test suite covers SQLite and PostgreSQL 16.
 
-[Contributing](https://github.com/groshevpavel/graphsql/blob/v0.1.1rc1/CONTRIBUTING.md) · [Security](https://github.com/groshevpavel/graphsql/blob/v0.1.1rc1/SECURITY.md) · [MIT](https://github.com/groshevpavel/graphsql/blob/v0.1.1rc1/LICENSE)
+[Contributing](https://github.com/groshevpavel/graphsql/blob/v0.1.1/CONTRIBUTING.md) · [Security](https://github.com/groshevpavel/graphsql/blob/v0.1.1/SECURITY.md) · [MIT](https://github.com/groshevpavel/graphsql/blob/v0.1.1/LICENSE)
