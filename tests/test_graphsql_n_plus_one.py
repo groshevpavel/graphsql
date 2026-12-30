@@ -1,0 +1,576 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from types import SimpleNamespace
+from typing import Annotated, Any
+
+import pytest
+import strawberry
+
+from sqlalchemy import ForeignKey, Integer, String, create_engine, event
+from sqlalchemy.exc import InvalidRequestError
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    Session,
+    mapped_column,
+    relationship,
+)
+
+from graphsql import GraphSQL, auto_resolve, depends_on, depends_on_parent, join
+
+
+class Base(DeclarativeBase):
+    """
+    Основа тестовых моделей SQLAlchemy.
+    """
+
+    pass
+
+
+class N1Parent(Base):
+    """
+    Модель N1Parent для проверки загрузки.
+    """
+
+    __tablename__ = "test_graphsql_n1_parent"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(length=32), nullable=False)
+    children: Mapped[list[N1Child]] = relationship(back_populates="parent")
+    detail: Mapped[N1Detail | None] = relationship(
+        back_populates="parent",
+        uselist=False,
+    )
+
+
+class N1Child(Base):
+    """
+    Модель N1Child для проверки загрузки.
+    """
+
+    __tablename__ = "test_graphsql_n1_child"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    parent_id: Mapped[int] = mapped_column(
+        ForeignKey(column="test_graphsql_n1_parent.id")
+    )
+    value: Mapped[str] = mapped_column(String(length=32), nullable=False)
+    parent: Mapped[N1Parent] = relationship(back_populates="children")
+    grandchildren: Mapped[list[N1Grandchild]] = relationship(
+        back_populates="child"
+    )
+
+
+class N1Grandchild(Base):
+    """
+    Модель N1Grandchild для проверки загрузки.
+    """
+
+    __tablename__ = "test_graphsql_n1_grandchild"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    child_id: Mapped[int] = mapped_column(
+        ForeignKey(column="test_graphsql_n1_child.id")
+    )
+    value: Mapped[str] = mapped_column(String(length=32), nullable=False)
+    child: Mapped[N1Child] = relationship(back_populates="grandchildren")
+
+
+class N1Detail(Base):
+    """
+    Модель N1Detail для проверки загрузки.
+    """
+
+    __tablename__ = "test_graphsql_n1_detail"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    parent_id: Mapped[int] = mapped_column(
+        ForeignKey(column="test_graphsql_n1_parent.id")
+    )
+    label: Mapped[str] = mapped_column(String(length=32), nullable=False)
+    parent: Mapped[N1Parent] = relationship(back_populates="detail")
+
+
+@auto_resolve(sqlalchemy_model=N1Grandchild)
+@strawberry.type
+class N1GrandchildType:
+    """
+    Проекция N1GrandchildType для проверки загрузки.
+    """
+
+    id: int
+    value: str
+    _N1Parent_name: strawberry.Private[str | None] = None
+    _N1Child_value: strawberry.Private[str | None] = None
+
+    @strawberry.field
+    @depends_on_parent(N1Parent.name)
+    @depends_on_parent(N1Child.value)
+    def lineage_label(self) -> str:
+        """
+        Составить подпись из значений предков.
+        """
+
+        return f"{self._N1Parent_name}:{self._N1Child_value}:{self.value}"
+
+
+@auto_resolve(sqlalchemy_model=N1Child)
+@strawberry.type
+class N1ChildType:
+    """
+    Проекция N1ChildType для проверки загрузки.
+    """
+
+    id: int
+    value: str
+    grandchildren: Annotated[
+        list[N1GrandchildType],
+        join(
+            table_name="test_graphsql_n1_grandchild",
+            relationship_attr="grandchildren",
+            is_list=True,
+        ),
+    ]
+
+
+@auto_resolve(sqlalchemy_model=N1Detail)
+@strawberry.type
+class N1DetailType:
+    """
+    Проекция N1DetailType для проверки загрузки.
+    """
+
+    id: int
+    label: str
+
+
+@auto_resolve(sqlalchemy_model=N1Parent)
+@strawberry.type
+class N1ParentType:
+    """
+    Проекция N1ParentType для проверки загрузки.
+    """
+
+    id: int
+    name: str
+    children: Annotated[
+        list[N1ChildType],
+        join(
+            table_name="test_graphsql_n1_child",
+            relationship_attr="children",
+            is_list=True,
+        ),
+    ]
+
+
+@auto_resolve(sqlalchemy_model=N1Parent)
+@strawberry.type
+class N1ParentWithDottedDependencyType:
+    """
+    Проекция N1ParentWithDottedDependencyType для проверки загрузки.
+    """
+
+    id: int
+
+    @strawberry.field
+    @depends_on("detail.label")
+    def detail_label(self) -> str | None:
+        """
+        Получить подпись связанной записи.
+        """
+
+        return getattr(self, "_detail_label", None)
+
+
+@dataclass
+class FieldNode:
+    """
+    Поле тестового дерева выбора.
+    """
+
+    name: str
+    selections: list[FieldNode]
+    type_condition: object | None = None
+
+
+class AsyncSessionAdapter:
+    """
+    Тестовый объект AsyncSessionAdapter для проверки загрузки.
+    """
+
+    def __init__(
+        self,
+        session: Session,
+    ) -> None:
+        """
+        Подготовить состояние тестового объекта.
+        """
+
+        self.session = session
+
+    async def execute(
+        self,
+        stmt: Any,
+    ) -> Any:
+        """
+        Выполнить запрос через тестовую сессию.
+        """
+
+        return self.session.execute(stmt)
+
+
+@pytest.fixture
+def session() -> Iterator[Session]:
+    """
+    Создать сессию для проверки выборки.
+    """
+
+    engine = create_engine(
+        url="sqlite+pysqlite:///:memory:",
+        future=True,
+    )
+    Base.metadata.create_all(engine)
+
+    with Session(bind=engine) as db:
+        for parent_id in range(1, 4):
+            parent = N1Parent(
+                id=parent_id,
+                name=f"parent-{parent_id}",
+            )
+            db.add(parent)
+            db.add(
+                N1Detail(
+                    id=parent_id,
+                    parent=parent,
+                    label=f"detail-{parent_id}",
+                )
+            )
+            for child_idx in range(1, 3):
+                child_id = parent_id * 10 + child_idx
+                child = N1Child(
+                    id=child_id,
+                    parent=parent,
+                    value=f"child-{child_id}",
+                )
+                db.add(child)
+                for grandchild_idx in range(1, 3):
+                    grandchild_id = child_id * 10 + grandchild_idx
+                    db.add(
+                        N1Grandchild(
+                            id=grandchild_id,
+                            child=child,
+                            value=f"grandchild-{grandchild_id}",
+                        )
+                    )
+        db.commit()
+        yield db
+
+
+@contextmanager
+def count_selects(session: Session) -> Iterator[list[str]]:
+    """
+    Записать обращения к базе для контроля числа выборок.
+    """
+
+    statements: list[str] = []
+
+    def before_cursor_execute(
+        _conn: Any,
+        _cursor: Any,
+        statement: str,
+        _parameters: Any,
+        _context: Any,
+        _executemany: bool,
+    ) -> None:
+        """
+        Записать очередной запрос чтения.
+        """
+
+        if statement.lstrip().upper().startswith("SELECT"):
+            statements.append(statement)
+
+    event.listen(session.bind, "before_cursor_execute", before_cursor_execute)
+    try:
+        yield statements
+    finally:
+        event.remove(
+            session.bind, "before_cursor_execute", before_cursor_execute
+        )
+
+
+def _info(*fields: FieldNode) -> SimpleNamespace:
+    """
+    Собрать контекст выбора полей.
+    """
+
+    return SimpleNamespace(
+        selected_fields=[
+            FieldNode(
+                name="root",
+                selections=list(fields),
+            )
+        ],
+        context=SimpleNamespace(
+            limit=None,
+            offset=None,
+        ),
+    )
+
+
+async def test_one_to_many_relationship_uses_batched_selectinload(
+    session: Session,
+):
+    """
+    Проверить пакетную загрузку коллекции.
+    """
+
+    graph_sql = GraphSQL.from_info(
+        info=_info(
+            FieldNode(
+                name="id",
+                selections=[],
+            ),
+            FieldNode(
+                name="name",
+                selections=[],
+            ),
+            FieldNode(
+                name="children",
+                selections=[
+                    FieldNode(
+                        name="id",
+                        selections=[],
+                    ),
+                    FieldNode(
+                        name="value",
+                        selections=[],
+                    ),
+                ],
+            ),
+        ),
+        root_type=N1ParentType,
+    )
+
+    with count_selects(session) as statements:
+        result = await graph_sql.fetch_all(AsyncSessionAdapter(session))
+
+    assert len(result) == 3
+    assert [
+        len(parent.children)
+        for parent in result
+    ] == [2, 2, 2]  # fmt: skip
+    assert len(statements) == 2
+
+
+async def test_nested_relationships_use_one_query_per_relationship_level(
+    session: Session,
+):
+    """
+    Проверить один запрос на уровень вложенности.
+    """
+
+    graph_sql = GraphSQL.from_info(
+        info=_info(
+            FieldNode(
+                name="children",
+                selections=[
+                    FieldNode(
+                        name="grandchildren",
+                        selections=[
+                            FieldNode(
+                                name="id",
+                                selections=[],
+                            ),
+                            FieldNode(
+                                name="value",
+                                selections=[],
+                            ),
+                        ],
+                    )
+                ],
+            )
+        ),
+        root_type=N1ParentType,
+    )
+
+    with count_selects(session) as statements:
+        result = await graph_sql.fetch_all(AsyncSessionAdapter(session))
+
+    assert len(result) == 3
+    assert [
+        len(child.grandchildren)
+        for parent in result
+        for child in parent.children
+    ] == [2, 2, 2, 2, 2, 2]
+    assert len(statements) == 3
+
+
+async def test_unrequested_relationship_does_not_issue_additional_queries(
+    session: Session,
+):
+    """
+    Проверить отсутствие лишних запросов к связям.
+    """
+
+    graph_sql = GraphSQL.from_info(
+        info=_info(
+            FieldNode(
+                name="id",
+                selections=[],
+            )
+        ),
+        root_type=N1ParentType,
+    )
+
+    with count_selects(session) as statements:
+        result = await graph_sql.fetch_all(AsyncSessionAdapter(session))
+
+    assert len(result) == 3
+    assert [
+        parent.children
+        for parent in result
+    ] == [[], [], []]  # fmt: skip
+    assert len(statements) == 1
+
+
+def test_raiseload_blocks_unrequested_relationship_lazy_load(session: Session):
+    """
+    Проверить запрет ленивой загрузки.
+    """
+
+    graph_sql = GraphSQL.from_info(
+        info=_info(
+            FieldNode(
+                name="id",
+                selections=[],
+            )
+        ),
+        root_type=N1ParentType,
+    )
+    parent = session.execute(graph_sql.statement()).scalars().first()
+
+    with pytest.raises(InvalidRequestError):
+        _ = parent.children
+
+
+async def test_dotted_depends_on_loads_related_dependency_without_n_plus_one(
+    session: Session,
+):
+    """
+    Проверить загрузку зависимостей без запроса на каждый объект.
+    """
+
+    graph_sql = GraphSQL.from_info(
+        info=_info(
+            FieldNode(
+                name="detail_label",
+                selections=[],
+            )
+        ),
+        root_type=N1ParentWithDottedDependencyType,
+    )
+
+    with count_selects(session) as statements:
+        result = await graph_sql.fetch_all(AsyncSessionAdapter(session))
+
+    assert [
+        parent.detail_label()
+        for parent in result
+    ] == [
+        "detail-1",
+        "detail-2",
+        "detail-3",
+    ]  # fmt: skip
+    assert len(statements) == 2
+
+
+async def test_parent_values_without_extra_queries(
+    session: Session,
+):
+    """
+    Проверить передачу данных предков во вложенные поля.
+    """
+
+    graph_sql = GraphSQL.from_info(
+        info=_info(
+            FieldNode(
+                name="children",
+                selections=[
+                    FieldNode(
+                        name="grandchildren",
+                        selections=[
+                            FieldNode(
+                                name="value",
+                                selections=[],
+                            ),
+                            FieldNode(
+                                name="lineage_label",
+                                selections=[],
+                            ),
+                        ],
+                    )
+                ],
+            )
+        ),
+        root_type=N1ParentType,
+    )
+
+    with count_selects(session) as statements:
+        result = await graph_sql.fetch_all(AsyncSessionAdapter(session))
+
+    labels = [
+        grandchild.lineage_label()
+        for parent in result
+        for child in parent.children
+        for grandchild in child.grandchildren
+    ]
+    assert labels[:2] == [
+        "parent-1:child-11:grandchild-111",
+        "parent-1:child-11:grandchild-112",
+    ]
+    assert len(labels) == 12
+    assert len(statements) == 3
+
+
+def test_depends_on_parent_accepts_string_columns_with_explicit_model():
+    """
+    Проверить строковые имена столбцов с явной моделью.
+    """
+
+    def resolver() -> None:
+        """
+        Описать тестовый резолвер.
+        """
+
+        return None
+
+    decorated = depends_on_parent(
+        "name",
+        model=N1Parent,
+        alias="parent",
+    )(resolver)
+
+    assert decorated._depends_on_parent[0].model is N1Parent
+    assert decorated._depends_on_parent[0].columns == ("name",)
+    assert decorated._depends_on_parent[0].alias == "parent"
+
+
+def test_depends_on_parent_rejects_strings_without_model():
+    """
+    Проверить отказ при строковом имени без модели.
+    """
+
+    with pytest.raises(Exception, match="requires model"):
+        depends_on_parent("name")
+
+
+def test_depends_on_parent_rejects_mixed_models_in_one_decorator():
+    """
+    Проверить отказ при смешении родительских моделей.
+    """
+
+    with pytest.raises(Exception, match="expected columns from N1Parent"):
+        depends_on_parent(N1Parent.name, N1Child.value)
