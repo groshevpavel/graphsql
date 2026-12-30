@@ -1,0 +1,174 @@
+[
+  {
+    "query": "{ books { id } }",
+    "sql": [
+      "SELECT books.id FROM books ORDER BY books.id LIMIT ? OFFSET ?"
+    ],
+    "data": {
+      "books": [
+        {
+          "id": 1
+        },
+        {
+          "id": 2
+        }
+      ]
+    }
+  },
+  {
+    "query": "{ books { id title } }",
+    "sql": [
+      "SELECT books.id, books.title FROM books ORDER BY books.id LIMIT ? OFFSET ?"
+    ],
+    "data": {
+      "books": [
+        {
+          "id": 1,
+          "title": "Low Tide"
+        },
+        {
+          "id": 2,
+          "title": "Night Ferry"
+        }
+      ]
+    }
+  },
+  {
+    "query": "{ books { id author { fullName } } }",
+    "sql": [
+      "SELECT books.id FROM books ORDER BY books.id LIMIT ? OFFSET ?",
+      "SELECT books_1.id, authors.id, authors.full_name FROM books AS books_1 JOIN authors ON authors.id = books_1.author_id WHERE books_1.id IN (?, ?)"
+    ],
+    "data": {
+      "books": [
+        {
+          "id": 1,
+          "author": {
+            "fullName": "Ada Bell"
+          }
+        },
+        {
+          "id": 2,
+          "author": {
+            "fullName": "Ada Bell"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "query": "{ books { id title author { fullName } } }",
+    "sql": [
+      "SELECT books.id, books.title FROM books ORDER BY books.id LIMIT ? OFFSET ?",
+      "SELECT books_1.id, authors.id, authors.full_name FROM books AS books_1 JOIN authors ON authors.id = books_1.author_id WHERE books_1.id IN (?, ?)"
+    ],
+    "data": {
+      "books": [
+        {
+          "id": 1,
+          "title": "Low Tide",
+          "author": {
+            "fullName": "Ada Bell"
+          }
+        },
+        {
+          "id": 2,
+          "title": "Night Ferry",
+          "author": {
+            "fullName": "Ada Bell"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "query": "{ books { id readingHours } }",
+    "sql": [
+      "SELECT books.id, books.pages FROM books ORDER BY books.id LIMIT ? OFFSET ?"
+    ],
+    "data": {
+      "books": [
+        {
+          "id": 1,
+          "readingHours": 4
+        },
+        {
+          "id": 2,
+          "readingHours": 7
+        }
+      ]
+    }
+  },
+  {
+    "query": "{ books { id title readingHours } }",
+    "sql": [
+      "SELECT books.id, books.title, books.pages FROM books ORDER BY books.id LIMIT ? OFFSET ?"
+    ],
+    "data": {
+      "books": [
+        {
+          "id": 1,
+          "title": "Low Tide",
+          "readingHours": 4
+        },
+        {
+          "id": 2,
+          "title": "Night Ferry",
+          "readingHours": 7
+        }
+      ]
+    }
+  },
+  {
+    "query": "{ books { id author { fullName } readingHours } }",
+    "sql": [
+      "SELECT books.id, books.pages FROM books ORDER BY books.id LIMIT ? OFFSET ?",
+      "SELECT books_1.id, authors.id, authors.full_name FROM books AS books_1 JOIN authors ON authors.id = books_1.author_id WHERE books_1.id IN (?, ?)"
+    ],
+    "data": {
+      "books": [
+        {
+          "id": 1,
+          "author": {
+            "fullName": "Ada Bell"
+          },
+          "readingHours": 4
+        },
+        {
+          "id": 2,
+          "author": {
+            "fullName": "Ada Bell"
+          },
+          "readingHours": 7
+        }
+      ]
+    }
+  },
+  {
+    "query": "{ books { id title author { fullName } readingHours } }",
+    "sql": [
+      "SELECT books.id, books.title, books.pages FROM books ORDER BY books.id LIMIT ? OFFSET ?",
+      "SELECT books_1.id, authors.id, authors.full_name FROM books AS books_1 JOIN authors ON authors.id = books_1.author_id WHERE books_1.id IN (?, ?)"
+    ],
+    "data": {
+      "books": [
+        {
+          "id": 1,
+          "title": "Low Tide",
+          "author": {
+            "fullName": "Ada Bell"
+          },
+          "readingHours": 4
+        },
+        {
+          "id": 2,
+          "title": "Night Ferry",
+          "author": {
+            "fullName": "Ada Bell"
+          },
+          "readingHours": 7
+        }
+      ]
+    }
+  }
+]
